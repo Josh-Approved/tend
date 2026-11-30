@@ -66,7 +66,7 @@ export default function PersonDetailScreen({ route, navigation }: Props) {
   // NEW-mode draft: a local cadence + name that aren't persisted until Save.
   const [draftName, setDraftName] = useState('');
   const [draftCadence, setDraftCadence] = useState<number | null>(null);
-  const nameRef = useRef<TextInput>(null);
+  const nameRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // Keyboard up on mount in new mode. autoFocus handles iOS; the timed .focus()
   // is the Android-reliability belt-and-braces (autoFocus can no-op there).

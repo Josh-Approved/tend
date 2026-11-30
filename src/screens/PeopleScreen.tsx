@@ -146,10 +146,10 @@ export default function PeopleScreen({ navigation }: TabScreenProps<'People'>) {
                   </Pressable>
                 )}
               </View>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
-            query.trim() ? <Text style={s.noResults}>{t('home.searchNoResults', { query: query.trim() })}</Text> : null
+            query.trim() ? <Text style={s.noResults}>{t('home.searchNoResults', { query: query.trim() })}</Text> : undefined
           }
           renderItem={({ item: person }) => {
             const sub = subline(person, now);

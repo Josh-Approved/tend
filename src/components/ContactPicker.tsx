@@ -211,7 +211,7 @@ export function ContactPicker({ visible, onClose, onAdd }: Props) {
               </View>
             }
             ListEmptyComponent={
-              q ? <Text style={s.noResults}>{t('home.searchNoResults', { query: query.trim() })}</Text> : null
+              q ? <Text style={s.noResults}>{t('home.searchNoResults', { query: query.trim() })}</Text> : undefined
             }
           />
         );

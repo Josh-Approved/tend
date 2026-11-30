@@ -165,7 +165,7 @@ export function PersonPicker({ visible, onClose, onSelect }: Props) {
             ListEmptyComponent={
               directory.length > 0 && query.trim() ? (
                 <Text style={s.noResults}>{t('home.searchNoResults', { query: query.trim() })}</Text>
-              ) : null
+              ) : undefined
             }
           />
         </SafeAreaView>
