@@ -1,12 +1,18 @@
 /**
  * One-field text spoke: a focused editor for a single prose field about a
- * person (how you met, notes). Writes through live like the rest of the
- * person screen — Back is done; there is nothing to confirm.
+ * person (how you met, notes). It saves as you type, so back keeps everything
+ * too, but Done is there because a screen with a keyboard up needs a visible way
+ * to say "finished" (Josh, 2026-12-12).
+ *
+ * Both fields wrap, since people write sentences in them. `oneParagraph` also
+ * turns the keyboard's return key into Done, for a field that never needs a
+ * line break; without it, return starts a new line as it should in notes.
  */
 
 import React from 'react';
 import { TextInput, ScrollView, StyleSheet } from 'react-native';
 import { DrilldownSheet } from './DrilldownSheet';
+import { HeaderDoneButton } from './ScreenHeader';
 import {
   useTheme,
   fontFamily,
@@ -23,7 +29,7 @@ type Props = {
   title: string;
   value: string;
   placeholder: string;
-  multiline?: boolean;
+  oneParagraph?: boolean;
   onClose: () => void;
   onChange: (value: string) => void;
 };
@@ -33,26 +39,38 @@ export function PersonTextSheet({
   title,
   value,
   placeholder,
-  multiline,
+  oneParagraph,
   onClose,
   onChange,
 }: Props) {
   const { c } = useTheme();
   const s = makeStyles(c);
   return (
-    <DrilldownSheet visible={visible} title={title} onClose={onClose}>
-      <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
+    <DrilldownSheet
+      visible={visible}
+      title={title}
+      onClose={onClose}
+      right={<HeaderDoneButton onPress={onClose} />}
+    >
+      <ScrollView
+        contentContainerStyle={s.body}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
+      >
         <TextInput
-          style={[s.input, multiline && s.multiline]}
+          style={[s.input, !oneParagraph && s.tall]}
           value={value}
           onChangeText={onChange}
           placeholder={placeholder}
           placeholderTextColor={c.fgMuted}
           accessibilityLabel={title}
           autoFocus
-          multiline={multiline}
-          textAlignVertical={multiline ? 'top' : 'center'}
-          returnKeyType={multiline ? 'default' : 'done'}
+          multiline
+          textAlignVertical="top"
+          submitBehavior={oneParagraph ? 'blurAndSubmit' : 'newline'}
+          returnKeyType={oneParagraph ? 'done' : 'default'}
+          onSubmitEditing={oneParagraph ? onClose : undefined}
         />
       </ScrollView>
     </DrilldownSheet>
@@ -72,6 +90,6 @@ function makeStyles(c: Colors) {
       fontFamily: fontFamily.sans,
       color: c.fg,
     },
-    multiline: { minHeight: 160 },
+    tall: { minHeight: 160 },
   });
 }

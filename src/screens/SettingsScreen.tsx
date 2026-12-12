@@ -24,6 +24,8 @@ import {
 import { ContactPicker } from '../components/ContactPicker';
 import { DrilldownRow } from '../components/DrilldownRow';
 import { NotifyTimePane, hourText, useNotifyHour } from '../components/NotifyTimeSetting';
+import { DateReminderPane, useDateReminderRule } from '../components/DateReminderSetting';
+import { dateReminderSummary } from '../components/DateReminderFields';
 import type { Person } from '../data/person';
 import { AboutRow } from '../components/AboutRow';
 import { SettingsAbout } from '../components/SettingsAbout';
@@ -62,7 +64,10 @@ export default function SettingsScreen({ navigation }: Props) {
   const [tipVisible, setTipVisible] = useState(false);
   // Birthday reminders default ON; read the stored value once on mount.
   const [birthdayReminders, setBirthdayReminders] = useState(true);
-  // One app-wide hour for every day-shaped reminder (birthdays, other dates).
+  // First / again timing for every birthday and important date.
+  const [dateRule, setDateRule] = useDateReminderRule();
+  const [dateRuleOpen, setDateRuleOpen] = useState(false);
+  // One app-wide hour for every reminder.
   const [notifyHour, pickNotifyHour] = useNotifyHour();
   const [notifyTimeOpen, setNotifyTimeOpen] = useState(false);
 
@@ -147,6 +152,11 @@ export default function SettingsScreen({ navigation }: Props) {
         </View>
         <View style={s.drilldownRow}>
           <DrilldownRow
+            label={t('settings.dateReminders')}
+            value={dateReminderSummary(dateRule)}
+            onPress={() => setDateRuleOpen(true)}
+          />
+          <DrilldownRow
             label={t('settings.notifyTime')}
             value={hourText(notifyHour)}
             onPress={() => setNotifyTimeOpen(true)}
@@ -177,14 +187,17 @@ export default function SettingsScreen({ navigation }: Props) {
 
       {/* Pane, not a Modal, and rendered at the SCREEN ROOT — the drill-down
           placement contract (design system § Hub-and-spoke drill-downs). */}
+      <DateReminderPane
+        visible={dateRuleOpen}
+        rule={dateRule}
+        onClose={() => setDateRuleOpen(false)}
+        onChange={setDateRule}
+      />
       <NotifyTimePane
         visible={notifyTimeOpen}
         hour={notifyHour}
         onClose={() => setNotifyTimeOpen(false)}
-        onPick={(h) => {
-          pickNotifyHour(h);
-          setNotifyTimeOpen(false);
-        }}
+        onPick={pickNotifyHour}
       />
 
       <ContactPicker visible={pickerOpen} onClose={() => setPickerOpen(false)} onAdd={onPicked} />

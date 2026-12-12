@@ -71,6 +71,8 @@ jest.mock('../../lib/reminderAdapter', () => ({
   setBirthdayRemindersEnabled: (v: boolean) => mockSetEnabled(v),
   syncAppReminders: (people: unknown) => mockSyncAppReminders(people),
   optInToReminders: jest.fn(async () => {}),
+  getDateReminderRule: jest.fn(async () => ({ leadDays: 7, repeatDays: 0 })),
+  setDateReminderRule: jest.fn(async () => {}),
 }));
 
 import SettingsScreen from '../SettingsScreen';
@@ -128,6 +130,13 @@ describe('SettingsScreen — birthday reminders', () => {
 
     expect(mockSetEnabled).toHaveBeenCalledWith(true);
     await waitFor(() => expect(mockSyncAppReminders).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows when birthdays and dates remind you, not just on or off (tend-20261212-5)', async () => {
+    await renderSettings();
+    expect(
+      await screen.findByRole('button', { name: 'Birthdays & dates: 1 week early, then on the day' })
+    ).toBeTruthy();
   });
 
   it('shows the stored choice on arrival rather than defaulting to on', async () => {

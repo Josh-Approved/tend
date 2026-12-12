@@ -89,11 +89,11 @@ describe('Today reach-out pill — speakable name', () => {
 
     // The visible text and the accessible name are the same string, so a Voice
     // Control user saying what they can read hits the button.
-    expect(screen.getByRole('button', { name: 'Reached out' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Touched base' })).toBeTruthy();
     // The person's name still reaches VoiceOver — via the hint, which Voice
     // Control ignores.
-    expect(screen.getByRole('button', { name: 'Reached out' }).props.accessibilityHint).toBe(
-      'Logs that you reached out to Ada today.'
+    expect(screen.getByRole('button', { name: 'Touched base' }).props.accessibilityHint).toBe(
+      'Logs that you and Ada touched base today.'
     );
   });
 

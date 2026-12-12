@@ -28,7 +28,8 @@ import {
   getBirthday,
   otherImportantDates,
   withBirthday,
-  withoutBirthday,
+  withInteractions,
+  isRealMonthDay,
   type Person,
 } from '../person';
 
@@ -62,10 +63,17 @@ describe('birthday helpers', () => {
     expect(next.some((d) => d.label === 'Anniversary')).toBe(true);
   });
 
-  it('withoutBirthday drops every birthday, keeps the rest', () => {
-    const next = withoutBirthday([bday, anniv]);
-    expect(next.some(isBirthday)).toBe(false);
-    expect(next).toHaveLength(1);
+  it('correcting the day keeps the birthday’s own reminder timing', () => {
+    const own = { leadDays: 7, repeatDays: 0 };
+    const [next] = withBirthday([{ ...bday, reminder: own }], 12, 25);
+    expect(next).toMatchObject({ month: 12, day: 25, reminder: own });
+  });
+
+  it('isRealMonthDay accepts Feb 29 and refuses days that never come round', () => {
+    expect(isRealMonthDay(2, 29)).toBe(true);
+    for (const [m, d] of [[2, 30], [4, 31], [13, 1], [0, 1], [1, 0], [NaN, 1]]) {
+      expect(isRealMonthDay(m, d)).toBe(false);
+    }
   });
 });
 
@@ -106,9 +114,48 @@ describe('dueStatus — the trust core', () => {
     expect(dueStatus(at('O', { cadenceDays: 30, lastContactedAt: now - 5 * DAY_MS }), now).state).toBe('ok');
   });
 
+  it('is due for the whole of the due day, matching when the reminder arrives', () => {
+    const lastNight = new Date(2026, 5, 1, 23, 40).getTime();
+    const dueMorning = new Date(2026, 5, 8, 9, 0).getTime();
+    const s = dueStatus(at('Late', { cadenceDays: 7, lastContactedAt: lastNight }), dueMorning);
+    expect(s).toMatchObject({ state: 'overdue', daysUntilDue: 0 });
+  });
+
+  it('follows a custom rule instead of the plain number of days', () => {
+    const wed = new Date(2026, 11, 9, 18).getTime(); // Wed 9 Dec 2026
+    const p = at('Mom', {
+      cadenceDays: 7,
+      cadenceRule: { every: 1, unit: 'week', weekdays: [0] },
+      lastContactedAt: wed,
+    });
+    expect(dueStatus(p, wed)).toMatchObject({ daysUntilDue: 4 }); // Sun 13 Dec
+  });
+
   it('falls back to createdAt when never contacted', () => {
     const p = at('New', { cadenceDays: 7, lastContactedAt: null, createdAt: now - 9 * DAY_MS });
     expect(dueStatus(p, now).state).toBe('overdue');
+  });
+});
+
+describe('withInteractions — correcting history moves "last in touch"', () => {
+  const now = 1_700_000_000_000;
+  const old = makeInteraction('call', 'old', now - 20 * DAY_MS);
+  const recent = makeInteraction('text', 'recent', now - 2 * DAY_MS);
+  const p = at('Mom', { interactions: [recent, old], lastContactedAt: recent.at });
+
+  it('deleting the newest falls back to the one before it', () => {
+    expect(withInteractions(p, [old]).lastContactedAt).toBe(old.at);
+  });
+  it('deleting the last one means never in touch', () => {
+    expect(withInteractions({ ...p, interactions: [recent] }, []).lastContactedAt).toBeNull();
+  });
+  it('moving an entry’s date moves it too', () => {
+    const moved = { ...recent, at: now - 9 * DAY_MS };
+    expect(withInteractions(p, [moved, old]).lastContactedAt).toBe(moved.at);
+  });
+  it('keeps a date the history never explained (an import, an old record)', () => {
+    const imported = at('Dad', { interactions: [old], lastContactedAt: now - 1 * DAY_MS });
+    expect(withInteractions(imported, []).lastContactedAt).toBe(now - 1 * DAY_MS);
   });
 });
 

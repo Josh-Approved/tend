@@ -25,9 +25,9 @@ appId: com.joshapproved.tend
     text: "Mom.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "I reached out" }
+    visible: { text: "We touched base|I reached out" }
     timeout: 15000
-- assertVisible: { text: "Reached out today" }
+- assertVisible: { text: "Touched base today|Reached out today" }
 - assertVisible: { text: ".*Reach-out reminder: Monthly.*" }
 - scrollUntilVisible:
     element: { text: ".*I snapped at her on the phone last weekend.*" }
@@ -46,4 +46,4 @@ appId: com.joshapproved.tend
 - waitForAnimationToEnd:
     timeout: 2500
 - assertNotVisible: { text: "Got it" }
-- assertVisible: { text: "Start a conversation" }
+- assertVisible: { text: "Plan a conversation|Start a conversation" }

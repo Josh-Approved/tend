@@ -14,14 +14,19 @@ import {
   type PreferenceKind,
   type InteractionKind,
   type PersonalityFramework,
+  type Interaction,
+  type ImportantDate,
+  type Preference,
   makePerson,
   makePreference,
   makeImportantDate,
   makeInteraction,
   setPersonalityValue,
   withBirthday,
-  withoutBirthday,
+  withInteractions,
+  isBirthday,
 } from '../data/person';
+import type { CadenceRule } from '../data/cadence';
 import { putTombstone } from '../storage/kv';
 import { dedupePeopleByName } from '../lib/contacts';
 import { loadAllPeople, savePerson, deletePersonFromDb } from './db';
@@ -38,15 +43,18 @@ interface PeopleState {
   createPerson: (name?: string) => string;
   getPerson: (id: string) => Person | undefined;
   renamePerson: (id: string, name: string) => void;
-  setCadence: (id: string, cadenceDays: number | null) => void;
+  setCadence: (id: string, cadenceDays: number | null, rule?: CadenceRule) => void;
   logContact: (id: string, kind?: InteractionKind, note?: string) => void;
+  updateInteraction: (id: string, interactionId: string, patch: Partial<Omit<Interaction, 'id'>>) => void;
+  removeInteraction: (id: string, interactionId: string) => void;
   setNotes: (id: string, notes: string) => void;
   setHowWeMet: (id: string, howWeMet: string) => void;
   addImportantDate: (id: string, label: string, month: number, day: number, year?: number) => void;
+  updateImportantDate: (id: string, dateId: string, patch: Partial<Omit<ImportantDate, 'id'>>) => void;
   removeImportantDate: (id: string, dateId: string) => void;
   setBirthday: (id: string, month: number, day: number, year?: number) => void;
-  clearBirthday: (id: string) => void;
   addPreference: (id: string, kind: PreferenceKind, text: string) => void;
+  updatePreference: (id: string, prefId: string, patch: Partial<Omit<Preference, 'id'>>) => void;
   removePreference: (id: string, prefId: string) => void;
   setPersonalityType: (id: string, framework: PersonalityFramework, value: string | null) => void;
   deletePerson: (id: string) => void;
@@ -110,12 +118,18 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
 
     getPerson: (id) => get().people.find((p) => p.id === id),
 
+    // renamePerson / setHowWeMet / setNotes run on EVERY KEYSTROKE of a live
+    // field, so they store exactly what was typed. Trimming here eats each space
+    // the moment it's typed and the field can never hold two words (defect
+    // tend-20261212-1). Screens trim when they display.
     renamePerson: (id, name) => {
-      mutate(id, (p) => ({ ...p, name: name.trim() }));
+      mutate(id, (p) => ({ ...p, name }));
     },
 
-    setCadence: (id, cadenceDays) => {
-      mutate(id, (p) => ({ ...p, cadenceDays }));
+    setCadence: (id, cadenceDays, rule) => {
+      mutate(id, ({ cadenceRule: _old, ...p }) =>
+        cadenceDays != null && rule ? { ...p, cadenceDays, cadenceRule: rule } : { ...p, cadenceDays }
+      );
       // Setting a cadence is the explicit opt-in: this is the only place that may
       // prompt for notification permission. Skip the prompt when clearing it.
       if (cadenceDays != null) optIn();
@@ -132,13 +146,32 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
       syncNotifications();
     },
 
+    updateInteraction: (id, interactionId, patch) => {
+      mutate(id, (p) =>
+        withInteractions(
+          p,
+          p.interactions.map((i) => {
+            if (i.id !== interactionId) return i;
+            const next = { ...i, ...patch };
+            return { ...next, note: next.note?.trim() || undefined };
+          })
+        )
+      );
+      // Correcting the date moves when they're next due.
+      syncNotifications();
+    },
+
+    removeInteraction: (id, interactionId) => {
+      mutate(id, (p) => withInteractions(p, p.interactions.filter((i) => i.id !== interactionId)));
+      syncNotifications();
+    },
+
     setNotes: (id, notes) => {
       mutate(id, (p) => ({ ...p, notes }));
     },
 
     setHowWeMet: (id, howWeMet) => {
-      const trimmed = howWeMet.trim();
-      mutate(id, (p) => ({ ...p, howWeMet: trimmed ? trimmed : undefined }));
+      mutate(id, (p) => ({ ...p, howWeMet: howWeMet || undefined }));
     },
 
     addImportantDate: (id, label, month, day, year) => {
@@ -149,6 +182,27 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
       // Saving a date IS the point of value — the one moment it's fair to ask
       // for notification permission (and the opt-in only asks if the date
       // actually produces a reminder).
+      optIn();
+    },
+
+    updateImportantDate: (id, dateId, patch) => {
+      mutate(id, (p) => {
+        const importantDates = p.importantDates.map((d) => {
+          if (d.id !== dateId) return d;
+          const next = { ...d, ...patch };
+          return { ...next, label: next.label.trim() || d.label };
+        });
+        // Renaming a date to "Birthday" makes it THE birthday: there's only one.
+        const edited = importantDates.find((d) => d.id === dateId);
+        return {
+          ...p,
+          importantDates:
+            edited && isBirthday(edited)
+              ? importantDates.filter((d) => d.id === dateId || !isBirthday(d))
+              : importantDates,
+        };
+      });
+      // Choosing when to be reminded is asking to be reminded.
       optIn();
     },
 
@@ -164,15 +218,21 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
       optIn();
     },
 
-    clearBirthday: (id) => {
-      mutate(id, (p) => ({ ...p, importantDates: withoutBirthday(p.importantDates) }));
-      syncNotifications();
-    },
-
     addPreference: (id, kind, text) => {
       const trimmed = text.trim();
       if (!trimmed) return;
       mutate(id, (p) => ({ ...p, preferences: [...p.preferences, makePreference(kind, trimmed)] }));
+    },
+
+    updatePreference: (id, prefId, patch) => {
+      mutate(id, (p) => ({
+        ...p,
+        preferences: p.preferences.map((pr) => {
+          if (pr.id !== prefId) return pr;
+          const next = { ...pr, ...patch };
+          return { ...next, text: next.text.trim() || pr.text };
+        }),
+      }));
     },
 
     removePreference: (id, prefId) => {

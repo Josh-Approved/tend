@@ -25,14 +25,14 @@ appId: com.joshapproved.tend
     text: "Mom.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "I reached out" }
+    visible: { text: "We touched base|I reached out" }
     timeout: 10000
 - takeScreenshot: qa/captures/${STORE}/person
-- assertNotVisible: { text: "Reached out today" }
+- assertNotVisible: { text: "Touched base today|Reached out today" }
 - tapOn:
-    text: "I reached out"
+    text: "We touched base|I reached out"
     retryTapIfNoChange: true
-- assertVisible: { text: "Reached out today" }
+- assertVisible: { text: "Touched base today|Reached out today" }
 - tapOn:
     text: "Reach-out reminder: Weekly"
     retryTapIfNoChange: true

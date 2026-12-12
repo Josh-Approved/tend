@@ -17,9 +17,10 @@
  */
 
 import React from 'react';
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { Alert, Keyboard } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -48,6 +49,13 @@ jest.mock('../../storage/kv', () => ({ putTombstone: jest.fn(async () => {}) }))
 jest.mock('../../lib/reminderAdapter', () => ({
   optInToReminders: jest.fn(async () => {}),
   syncAppReminders: jest.fn(async () => {}),
+  getBirthdayRemindersEnabled: jest.fn(async () => true),
+  getDateReminderRule: jest.fn(async () => ({ leadDays: 0, repeatDays: null })),
+}));
+jest.mock('../../lib/reminderScheduler', () => ({
+  NOTIFY_HOUR_PRESETS: [7, 9, 12, 18],
+  getNotifyHour: jest.fn(async () => 9),
+  setNotifyHour: jest.fn(async () => {}),
 }));
 jest.mock('../../qa/qaMode', () => ({ QA_MODE: false }));
 jest.mock('../../qa/fixtures', () => ({ qaPeople: () => [], qaConversations: () => [] }));
@@ -67,16 +75,18 @@ const nav = { goBack: jest.fn(), navigate: jest.fn(), replace: jest.fn() };
 
 async function renderDetail(personId?: string) {
   await render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <PersonDetailScreen
-        // The screen only touches goBack/navigate/replace; the rest of the
-        // react-navigation prop surface has no bearing on what is on screen.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        navigation={nav as any}
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        route={{ key: 'PersonDetail', name: 'PersonDetail', params: { personId } } as any}
-      />
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PersonDetailScreen
+          // The screen only touches goBack/navigate/replace; the rest of the
+          // react-navigation prop surface has no bearing on what is on screen.
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          navigation={nav as any}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          route={{ key: 'PersonDetail', name: 'PersonDetail', params: { personId } } as any}
+        />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -144,15 +154,109 @@ describe('PersonDetailScreen — existing person', () => {
     const user = userEvent.setup({ delay: 0 });
     await renderDetail(id);
 
-    await user.type(screen.getByLabelText('What did you talk about? (optional)'), 'Caught up over coffee');
-    await user.press(screen.getByRole('button', { name: 'I reached out' }));
+    await user.type(screen.getByLabelText('What happened, what you talked about… (optional)'), 'Caught up over coffee');
+    await user.press(screen.getByRole('button', { name: 'We touched base' }));
 
     const logged = people()[0];
     expect(logged.interactions).toHaveLength(1);
     expect(logged.interactions[0].note).toBe('Caught up over coffee');
     expect(logged.lastContactedAt).not.toBeNull();
     // The note box empties, so the next catch-up doesn't inherit this one's note.
-    expect(screen.getByLabelText('What did you talk about? (optional)').props.value).toBe('');
+    expect(screen.getByLabelText('What happened, what you talked about… (optional)').props.value).toBe('');
+  });
+
+  it('puts the keyboard away once the catch-up is logged (tend-20261212-2)', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+    await user.type(screen.getByLabelText('What happened, what you talked about… (optional)'), 'Coffee');
+    dismiss.mockClear();
+
+    await user.press(screen.getByRole('button', { name: 'We touched base' }));
+
+    expect(dismiss).toHaveBeenCalled();
+    dismiss.mockRestore();
+  });
+
+  // Typed one character at a time against the real store: the bug was the store
+  // trimming on every keystroke, so a whole-string assertion would miss it.
+  it('lets a name hold more than one word (tend-20261212-1)', async () => {
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+    await user.type(screen.getByLabelText('Their name'), ' Lovelace King');
+    expect(people()[0].name).toBe('Ada Lovelace King');
+  });
+
+  it('lets "How you met" hold a sentence, and Done returns to the person (tend-20261212-1)', async () => {
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+    await user.press(screen.getByRole('button', { name: /^How you met/ }));
+    await user.type(screen.getByLabelText('How you met'), 'We met in line for coffee.', { submitEditing: true });
+
+    expect(people()[0].howWeMet).toBe('We met in line for coffee.');
+    // The keyboard's Done closes the pane rather than leaving you stranded on it.
+    await waitFor(() => expect(screen.queryByLabelText('How you met')).toBeNull());
+    expect(nav.goBack).not.toHaveBeenCalled();
+  });
+
+  it('edits a logged catch-up, and "last touched base" follows the corrected date', async () => {
+    usePeopleStore.getState().logContact(id, 'call', 'Wrong note');
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+
+    await user.press(screen.getByRole('button', { name: /Wrong note/ }));
+    const note = screen.getByLabelText('Note');
+    await user.clear(note);
+    await user.type(note, 'Dinner at theirs');
+    await user.press(screen.getByRole('button', { name: 'In person' }));
+    await user.press(screen.getByRole('button', { name: 'A week ago' }));
+    await user.press(screen.getByRole('button', { name: 'Done' }));
+
+    const [entry] = people()[0].interactions;
+    expect(entry).toMatchObject({ kind: 'inPerson', note: 'Dinner at theirs' });
+    expect(people()[0].lastContactedAt).toBe(entry.at);
+    expect(await screen.findByText('Last touched base 7d ago')).toBeTruthy();
+  });
+
+  it('deletes a logged catch-up once confirmed, and stops counting from it', async () => {
+    usePeopleStore.getState().logContact(id, 'call', 'Never happened');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+
+    await user.press(screen.getByRole('button', { name: /Never happened/ }));
+    await user.press(screen.getByRole('button', { name: 'Delete' }));
+    expect(people()[0].interactions).toHaveLength(1);
+
+    await act(async () => alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!());
+    expect(people()[0].interactions).toHaveLength(0);
+    expect(people()[0].lastContactedAt).toBeNull();
+    alert.mockRestore();
+  });
+
+  it('reaches older catch-ups, so every one of them can be fixed', async () => {
+    for (let i = 1; i <= 8; i++) usePeopleStore.getState().logContact(id, 'call', `Chat ${i}`);
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+    expect(screen.getAllByRole('button', { name: /Chat \d/ })).toHaveLength(6);
+    await user.press(screen.getByRole('button', { name: 'Show all 8' }));
+    expect(screen.getAllByRole('button', { name: /Chat \d/ })).toHaveLength(8);
+  });
+
+  it('sets a custom reminder: every 2 weeks on Sunday', async () => {
+    const user = userEvent.setup({ delay: 0 });
+    await renderDetail(id);
+    await user.press(screen.getByRole('button', { name: /^Reach-out reminder/ }));
+    await user.press(screen.getByRole('button', { name: 'Custom' }));
+    await user.press(screen.getByRole('button', { name: 'Less' })); // 3 -> 2
+    await user.press(screen.getByRole('button', { name: 'Sun' }));
+    await user.press(screen.getByRole('button', { name: 'Done' }));
+
+    expect(people()[0]).toMatchObject({
+      cadenceDays: 14,
+      cadenceRule: { every: 2, unit: 'week', weekdays: [0] },
+    });
+    expect(await screen.findByRole('button', { name: 'Reach-out reminder: Every 2 weeks · Sun' })).toBeTruthy();
   });
 
   it('logs the catch-up under the kind chip that is selected', async () => {
@@ -163,7 +267,7 @@ describe('PersonDetailScreen — existing person', () => {
     // text as a call is a quiet wrong-record bug with nothing on screen to
     // flag it.
     await user.press(screen.getByRole('button', { name: 'In person' }));
-    await user.press(screen.getByRole('button', { name: 'I reached out' }));
+    await user.press(screen.getByRole('button', { name: 'We touched base' }));
 
     expect(people()[0].interactions[0].kind).toBe('inPerson');
   });
@@ -199,7 +303,7 @@ describe('PersonDetailScreen — existing person', () => {
     const user = userEvent.setup({ delay: 0 });
     await renderDetail(id);
 
-    await user.press(screen.getByRole('button', { name: 'Start a conversation' }));
+    await user.press(screen.getByRole('button', { name: 'Plan a conversation' }));
 
     const created = useConversationsStore.getState().conversations;
     expect(created).toHaveLength(1);
