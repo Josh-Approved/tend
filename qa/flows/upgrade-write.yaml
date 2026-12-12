@@ -25,14 +25,14 @@ appId: com.joshapproved.tend
     text: "Mom.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "I reached out" }
+    visible: { text: "We touched base|I reached out" }
     timeout: 15000
-- assertNotVisible: { text: "Reached out today" }
+- assertNotVisible: { text: "Touched base today|Reached out today" }
 - assertVisible: { text: "Reach-out reminder: Weekly" }
 - tapOn:
-    text: "I reached out"
+    text: "We touched base|I reached out"
     retryTapIfNoChange: true
-- assertVisible: { text: "Reached out today" }
+- assertVisible: { text: "Touched base today|Reached out today" }
 - tapOn:
     text: "Reach-out reminder: Weekly"
     retryTapIfNoChange: true
@@ -50,10 +50,10 @@ appId: com.joshapproved.tend
 - assertVisible: { text: ".*I snapped at her on the phone last weekend.*" }
 - assertNotVisible: { text: "Something to share" }
 - scrollUntilVisible:
-    element: { text: "Start a conversation" }
+    element: { text: "Plan a conversation|Start a conversation" }
     direction: DOWN
 - tapOn:
-    text: "Start a conversation"
+    text: "Plan a conversation|Start a conversation"
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: { text: "What kind of conversation is this?" }
@@ -62,7 +62,7 @@ appId: com.joshapproved.tend
     text: "Back"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "Start a conversation" }
+    visible: { text: "Plan a conversation|Start a conversation" }
     timeout: 15000
 - tapOn:
     text: "Back"
@@ -74,9 +74,9 @@ appId: com.joshapproved.tend
     text: "Mom.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "I reached out" }
+    visible: { text: "We touched base|I reached out" }
     timeout: 15000
-- assertVisible: { text: "Reached out today" }
+- assertVisible: { text: "Touched base today|Reached out today" }
 - scrollUntilVisible:
     element: { text: ".*I snapped at her on the phone last weekend.*" }
     direction: DOWN

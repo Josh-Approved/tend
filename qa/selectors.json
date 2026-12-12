@@ -10,12 +10,12 @@
       "note": "the seeded overdue person, shown under 'Reach out' on Today"
     },
     "reached-out-btn": {
-      "text": "I reached out",
-      "note": "primary button on PersonDetail (i18n person.reachedOut) \u2014 logs contact"
+      "text": "We touched base|I reached out",
+      "note": "primary button on PersonDetail (i18n person.reachedOut) \u2014 logs contact. Both wordings, because the T5 upgrade flow runs its write half on the last RELEASED build, which still says 'I reached out' (reworded 2026-12-12); drop the old one once a release with the new wording is the upgrade baseline."
     },
     "reached-out-confirm": {
-      "text": "Reached out today",
-      "note": "status after logging contact (i18n person.lastReachedToday); absent before the tap, present after"
+      "text": "Touched base today|Reached out today",
+      "note": "status after logging contact (i18n person.lastReachedToday); absent before the tap, present after. Both wordings for the same reason as reached-out-btn."
     },
     "people-tab": {
       "text": "People.*",
@@ -58,7 +58,7 @@
       "note": "the 'open' flavor label (i18n htc.flavor.open). On a person's detail screen a conversation row falls back to its flavor label when it has no topic, so this text identifies a conversation created by the 'Start a conversation' button and never edited. NONE of the seeded conversations use the open flavor (they are apology / hurt / appreciation, all with topics), so this string appears on PersonDetail only for a conversation the user actually created \u2014 which is what makes it the T5 upgrade flow's off-seed datum."
     },
     "start-conversation": {
-      "text": "Start a conversation",
+      "text": "Plan a conversation|Start a conversation",
       "note": "i18n htc.add \u2014 both the button at the bottom of a person's detail screen (creates + persists a conversation immediately, then opens it) and the FAB on the HTC tab. Used as a tap target on PersonDetail and as a liveness assert on the HTC tab (the first-run intro is a full-screen modal, so the FAB is not visible behind it)."
     },
     "conversation-flavor-label": {

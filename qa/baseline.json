@@ -3,5 +3,7 @@
   "theme/enforce": true,
   "language/enforce": true,
   "coverage/enforce": true,
-  "ux/enforce": true
+  "ux/enforce": true,
+  "$ux/destructive-confirm/skip": "PersonDetailSheets only wires callbacks. The confirm is one layer down, in DeleteEntryButton (Alert.alert), which every entry editor uses and the component tests press through.",
+  "ux/destructive-confirm/skip": ["PersonDetailSheets.tsx"]
 }

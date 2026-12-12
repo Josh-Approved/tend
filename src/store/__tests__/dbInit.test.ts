@@ -26,7 +26,7 @@
  */
 
 /** A `people` table as it existed before howWeMet / interactions /
- *  personalityTypes were added — i.e. what an upgrading user actually has. */
+ *  personalityTypes / cadenceRule were added — i.e. what an upgrading user actually has. */
 const LEGACY_PEOPLE_COLUMNS = [
   'id',
   'name',
@@ -142,7 +142,7 @@ describe('db init', () => {
       // The upgrade path: a table created before these three columns existed.
       await expect(db.loadAllPeople()).resolves.toEqual([]);
 
-      for (const col of ['howWeMet', 'interactions', 'personalityTypes']) {
+      for (const col of ['howWeMet', 'interactions', 'personalityTypes', 'cadenceRule']) {
         expect(columns.filter((c) => c === col)).toHaveLength(1);
       }
     });
@@ -157,11 +157,12 @@ describe('db init', () => {
         'howWeMet',
         'interactions',
         'personalityTypes',
+        'cadenceRule',
       ];
       const db = require('../db');
 
       await expect(db.loadAllPeople()).resolves.toEqual([]);
-      expect(columns).toHaveLength(12);
+      expect(columns).toHaveLength(13);
     });
   }, TIMER_BOUND_TIMEOUT_MS);
 

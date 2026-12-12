@@ -6,6 +6,7 @@ import { fontFamily, space, target, type as ty, hairline, radius, boundedContent
 export function makeStyles(c: Colors) {
   return StyleSheet.create({
     safe: { flex: 1, backgroundColor: c.bg },
+    hub: { flex: 1 },
     pressed: { opacity: 0.6 },
     // Generous bottom padding so the last fields clear the keyboard on both OSes
     // (and so the floating Save button never sits over the final input).
@@ -70,8 +71,9 @@ export function makeStyles(c: Colors) {
     },
     historyRow: {
       flexDirection: 'row',
-      alignItems: 'baseline',
+      alignItems: 'center',
       gap: space.s3,
+      minHeight: target.min,
       paddingVertical: space.s2,
       borderBottomWidth: hairline,
       borderBottomColor: c.hairline,
@@ -87,8 +89,10 @@ export function makeStyles(c: Colors) {
       paddingTop: space.s5,
       paddingBottom: space.s2,
     },
-    historyDate: { ...ty.sm, fontFamily: fontFamily.sansSemibold, color: c.fgMuted, width: 56 },
+    historyDate: { ...ty.sm, fontFamily: fontFamily.sansSemibold, color: c.fgMuted, minWidth: 56 },
     historyText: { ...ty.sm, flex: 1, fontFamily: fontFamily.sans, color: c.fg },
+    historyMore: { minHeight: target.min, justifyContent: 'center' },
+    historyMoreText: { ...ty.sm, fontFamily: fontFamily.sansSemibold, color: c.fg },
     listRow: {
       flexDirection: 'row',
       alignItems: 'center',

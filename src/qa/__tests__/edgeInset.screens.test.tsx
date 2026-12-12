@@ -49,6 +49,8 @@ jest.mock('../../lib/reminderAdapter', () => ({
   setBirthdayRemindersEnabled: () => Promise.resolve(),
   syncAppReminders: () => Promise.resolve(),
   optInToReminders: () => Promise.resolve(),
+  getDateReminderRule: () => Promise.resolve({ leadDays: 7, repeatDays: 0 }),
+  setDateReminderRule: () => Promise.resolve(),
 }));
 jest.mock('../../qa/qaMode', () => ({ QA_MODE: false }));
 jest.mock('../../qa/fixtures', () => ({ qaPeople: () => [], qaConversations: () => [] }));
@@ -123,6 +125,13 @@ jest.mock('react-native-gesture-handler', () => {
   return {
     GestureDetector: ({ children }: { children: React.ReactNode }) => <View>{children}</View>,
     GestureHandlerRootView: View,
+    // The drill-down pane builds a swipe-back pan; every builder call chains.
+    Gesture: {
+      Pan: () => {
+        const pan: unknown = new Proxy({}, { get: () => () => pan });
+        return pan;
+      },
+    },
   };
 });
 
@@ -138,6 +147,10 @@ import MeScreen from '../../screens/MeScreen';
 import Credits from '../../components/Credits';
 import { NotifyTimePane } from '../../components/NotifyTimeSetting';
 import { CadenceSheet } from '../../components/CadenceSheet';
+import { DateReminderPane } from '../../components/DateReminderSetting';
+import { DateEditSheet } from '../../components/DateEditSheet';
+import { PrefEditSheet } from '../../components/PrefEditSheet';
+import { InteractionSheet } from '../../components/InteractionSheet';
 import { DatesSheet } from '../../components/DatesSheet';
 import { PrefsSheet } from '../../components/PrefsSheet';
 import { PersonalitySheet } from '../../components/PersonalitySheet';
@@ -334,7 +347,66 @@ describe("edge-inset audit — this app's screens", () => {
   });
 
   it('Cadence sheet', async () => {
-    expect(await auditScreen(<CadenceSheet visible value={7} onClose={noop} onPick={noop} />)).toEqual([]);
+    expect(
+      await auditScreen(<CadenceSheet visible value={{ days: 7 }} since={Date.now()} onClose={noop} onPick={noop} />)
+    ).toEqual([]);
+  });
+
+  it('Cadence sheet (custom, weekly and monthly)', async () => {
+    for (const rule of [
+      { every: 2, unit: 'week' as const, weekdays: [0, 3] },
+      { every: 1, unit: 'month' as const, monthDay: 15 },
+    ]) {
+      expect(
+        await auditScreen(
+          <CadenceSheet visible value={{ days: 14, rule }} since={Date.now()} onClose={noop} onPick={noop} />,
+          { readyText: t('cadence.every') }
+        )
+      ).toEqual([]);
+    }
+  });
+
+  it('Date reminder timing pane (custom lead)', async () => {
+    expect(
+      await auditScreen(
+        <DateReminderPane visible rule={{ leadDays: 5, repeatDays: 1 }} onClose={noop} onChange={noop} />,
+        { readyText: t('dateTiming.again') }
+      )
+    ).toEqual([]);
+  });
+
+  it('Edit date sheet', async () => {
+    expect(
+      await auditScreen(
+        <DateEditSheet
+          visible
+          entry={{ ...otherImportantDates(person())[0], reminder: { leadDays: 7, repeatDays: 0 } }}
+          appRule={{ leadDays: 0, repeatDays: null }}
+          onClose={noop}
+          onSave={noop}
+          onDelete={noop}
+        />,
+        { readyText: t('common.delete') }
+      )
+    ).toEqual([]);
+  });
+
+  it('Edit catch-up sheet', async () => {
+    expect(
+      await auditScreen(
+        <InteractionSheet visible entry={person().interactions[0]} onClose={noop} onSave={noop} onDelete={noop} />,
+        { readyText: t('common.delete') }
+      )
+    ).toEqual([]);
+  });
+
+  it('Edit like sheet', async () => {
+    expect(
+      await auditScreen(
+        <PrefEditSheet visible entry={person().preferences[0]} onClose={noop} onSave={noop} onDelete={noop} />,
+        { readyText: t('common.delete') }
+      )
+    ).toEqual([]);
   });
 
   it('Dates sheet', async () => {
@@ -347,8 +419,8 @@ describe("edge-inset audit — this app's screens", () => {
           otherDates={otherImportantDates(p)}
           onClose={noop}
           onSetBirthday={noop}
-          onClearBirthday={noop}
           onAdd={noop}
+          onUpdate={noop}
           onRemove={noop}
         />,
         { readyText: /Anniversary/ }
@@ -359,7 +431,7 @@ describe("edge-inset audit — this app's screens", () => {
   it('Likes & gifts sheet', async () => {
     expect(
       await auditScreen(
-        <PrefsSheet visible preferences={person().preferences} onClose={noop} onAdd={noop} onRemove={noop} />,
+        <PrefsSheet visible preferences={person().preferences} onClose={noop} onAdd={noop} onUpdate={noop} onRemove={noop} />,
         { readyText: 'Gardening' }
       )
     ).toEqual([]);
@@ -378,7 +450,6 @@ describe("edge-inset audit — this app's screens", () => {
       await auditScreen(
         <PersonTextSheet
           visible
-          multiline
           title={t('person.notesLabel')}
           value={person().notes}
           placeholder={t('person.notesPlaceholder')}

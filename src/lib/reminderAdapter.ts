@@ -11,13 +11,20 @@
  *      important date they have saved.
  *   2. `reminderCopy()` — one planned reminder into a title and body, through
  *      `t()`. Calm and plain (canon § Notifications).
- *   3. The app-owned "Remind me about birthdays" setting, which is a filter over
- *      the date items rather than anything the module knows about.
+ *   3. The app-owned settings: "Birthday reminders" (a filter over the date
+ *      items) and the app-wide timing for dates (first reminder, remind again).
  *
- * WHY REACH-OUTS ARE 'exact' AND DATES ARE 'hour'. A reach-out is due at a real
- * instant — `lastContactedAt + cadenceDays` — so the OS should hit it precisely,
- * and it keeps delivering with the app closed. An important date is due on a
- * DAY, so it fires at the app-wide notification hour the user chose in Settings.
+ * EVERYTHING FIRES AT THE HOUR CHOSEN IN SETTINGS. Reach-outs used to fire at the
+ * exact instant the cadence ran out, so logging a call at 11:40pm bought you an
+ * 11:40pm reminder next week and "Notification time" quietly didn't apply to
+ * half the app's reminders. They are due on a DAY now, like everything else.
+ *
+ * SERIES ARE FLATTENED HERE, one item per reminder, because neither of this
+ * app's series is "every N days after the first": a cadence can be "every Monday
+ * and Thursday", and a date's reminders lead up to the day instead of following
+ * it. Flattening costs the planner's fair sharing of the iOS pending cap, so
+ * `reminderItems` does that itself: everyone's first reminder is in before
+ * anyone's second.
  *
  * PERMISSION. `optInToReminders` is the only call that may raise the OS dialog,
  * and the scheduler computes the plan BEFORE asking — so an opt-in that would
@@ -27,14 +34,23 @@
 
 import { t } from '../i18n';
 import {
+  DAY_MS,
   activePeople,
+  daysUntil,
   dueStatus,
   isBirthday,
   nextOccurrence,
   type Person,
 } from '../data/person';
 import { getAppSetting, setAppSetting } from '../storage/kv';
-import type { PlannedReminder, ReminderItem } from '../data/reminderPlan';
+import { upcomingAfterDue } from '../data/cadence';
+import {
+  DEFAULT_DATE_REMINDER,
+  cleanDateReminder,
+  reminderOffsets,
+  type DateReminderRule,
+} from '../data/dateReminder';
+import { MAX_ARMED_REMINDERS, type PlannedReminder, type ReminderItem } from '../data/reminderPlan';
 import { rescheduleReminders } from './reminderScheduler';
 
 /** The reminder-item id for a person's reach-out cadence. */
@@ -70,6 +86,28 @@ export async function setBirthdayRemindersEnabled(enabled: boolean): Promise<voi
     await setAppSetting(BIRTHDAY_REMINDERS_KEY, enabled ? '1' : '0');
   } catch {
     // best-effort; the toggle still reflects the session's choice
+  }
+}
+
+// ---------- When dates remind you (app-owned) ----------
+
+/** The app-wide first / again timing. A single date can override it. */
+export const DATE_REMINDER_KEY = 'dateReminderRule';
+
+export async function getDateReminderRule(): Promise<DateReminderRule> {
+  try {
+    const raw = await getAppSetting(DATE_REMINDER_KEY);
+    return (raw ? cleanDateReminder(JSON.parse(raw)) : null) ?? DEFAULT_DATE_REMINDER;
+  } catch {
+    return DEFAULT_DATE_REMINDER;
+  }
+}
+
+export async function setDateReminderRule(rule: DateReminderRule): Promise<void> {
+  try {
+    await setAppSetting(DATE_REMINDER_KEY, JSON.stringify(rule));
+  } catch {
+    // best-effort; the screen still reflects the session's choice
   }
 }
 
@@ -133,51 +171,69 @@ export function resetMarksMigrationForTests(): void {
 export interface ReminderItemsOptions {
   /** Skip birthday-labeled dates (the Settings toggle is off). */
   excludeBirthdays?: boolean;
+  /** The app-wide timing for dates without their own. */
+  dateRule?: DateReminderRule;
 }
 
+/** How many scheduled days past the first due one stay armed, so a repeat keeps
+ *  arriving between app opens. Every open re-plans and tops them up. */
+export const REACH_OUT_REPEATS = 3;
+
 /**
- * One item per thing that can be due. Ids are namespaced per reason because one
- * person produces several items and the id is the dedup key for the mark.
+ * One item per reminder. Ids are namespaced per reason because one person
+ * produces several items and the id is the dedup key for the mark.
  *
  * Reach-outs carry `catchUpWhenOverdue` so someone who was already overdue when
  * the plan ran (a cadence set on a stale contact, permission granted late) gets
- * exactly one nudge rather than none — and `cycleDays`, so the planner can never
- * put a reminder before the previous cycle.
+ * exactly one nudge rather than none.
+ *
+ * `first` holds the one reminder each thing can't do without; `later` the
+ * repeats. Repeats only use what's left of the OS budget, soonest first.
  */
 export function reminderItems(people: Person[], opts: ReminderItemsOptions = {}): ReminderItem[] {
   const now = Date.now();
-  const items: ReminderItem[] = [];
+  const first: ReminderItem[] = [];
+  const later: Array<{ at: number; item: ReminderItem }> = [];
 
   for (const p of activePeople(people)) {
     const name = p.name.trim();
 
     const due = dueStatus(p, now);
-    if (due.dueAt != null) {
-      items.push({
-        id: reachOutItemId(p.id),
-        dueAt: due.dueAt,
-        label: name,
-        kindKey: 'reachOut',
-        timing: 'exact',
-        catchUpWhenOverdue: true,
-        cycleDays: p.cadenceDays,
-      });
+    if (due.dueAt != null && p.cadenceDays != null) {
+      const reachOut = { label: name, kindKey: 'reachOut', timing: 'hour' as const };
+      first.push({ ...reachOut, id: reachOutItemId(p.id), dueAt: due.dueAt, catchUpWhenOverdue: true });
+      upcomingAfterDue(due.dueAt, now, REACH_OUT_REPEATS, p.cadenceDays, p.cadenceRule).forEach((at, i) =>
+        later.push({ at, item: { ...reachOut, id: `${reachOutItemId(p.id)}:${i + 1}`, dueAt: at } })
+      );
     }
 
     for (const d of p.importantDates) {
       if (opts.excludeBirthdays && isBirthday(d)) continue;
-      items.push({
-        id: dateItemId(d.id),
-        dueAt: nextOccurrence(d, now),
-        label: name,
-        kindKey: isBirthday(d) ? 'birthday' : 'importantDate',
-        timing: 'hour',
-        meta: { dateLabel: d.label },
+      if (d.reminder === 'off') continue;
+      const dueAt = nextOccurrence(d, now);
+      // Offsets already behind us are skipped, so what's left leads with the
+      // next reminder that can still arrive.
+      const offsets = reminderOffsets(d.reminder ?? opts.dateRule ?? DEFAULT_DATE_REMINDER).filter(
+        (lead) => daysUntil(dueAt, now) >= lead
+      );
+      offsets.forEach((leadDays, i) => {
+        const item: ReminderItem = {
+          id: i === 0 ? dateItemId(d.id) : `${dateItemId(d.id)}:${leadDays}`,
+          dueAt,
+          leadDays,
+          label: name,
+          kindKey: isBirthday(d) ? 'birthday' : 'importantDate',
+          timing: 'hour',
+          meta: { dateLabel: d.label },
+        };
+        if (i === 0) first.push(item);
+        else later.push({ at: dueAt - leadDays * DAY_MS, item });
       });
     }
   }
 
-  return items;
+  const room = Math.max(0, MAX_ARMED_REMINDERS - first.length);
+  return [...first, ...later.sort((a, b) => a.at - b.at).slice(0, room).map((l) => l.item)];
 }
 
 /** Copy for one planned reminder, resolved through i18n. */
@@ -185,7 +241,12 @@ export function reminderCopy(reminder: PlannedReminder): { title: string; body: 
   const name = reminder.label.trim() || t('person.untitled');
   if (reminder.kindKey === 'birthday' || reminder.kindKey === 'importantDate') {
     const label = typeof reminder.meta?.dateLabel === 'string' ? reminder.meta.dateLabel : '';
-    return { title: t('notify.dateTitle', { name, label }), body: t('notify.dateBody') };
+    const days = reminder.daysBeforeDue;
+    const when = days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : 'Days';
+    return {
+      title: t(`notify.date${when}`, { name, label, days }),
+      body: t(days <= 1 ? 'notify.dateBody' : 'notify.dateBodyAhead'),
+    };
   }
   return { title: t('notify.reachOutTitle', { name }), body: t('notify.reachOutBody') };
 }
@@ -193,8 +254,8 @@ export function reminderCopy(reminder: PlannedReminder): { title: string; body: 
 // ---------- The two entry points the app calls ----------
 
 async function itemsForCurrentSettings(people: Person[]): Promise<ReminderItem[]> {
-  const excludeBirthdays = !(await getBirthdayRemindersEnabled());
-  return reminderItems(people, { excludeBirthdays });
+  const [birthdaysOn, dateRule] = await Promise.all([getBirthdayRemindersEnabled(), getDateReminderRule()]);
+  return reminderItems(people, { excludeBirthdays: !birthdaysOn, dateRule });
 }
 
 /**

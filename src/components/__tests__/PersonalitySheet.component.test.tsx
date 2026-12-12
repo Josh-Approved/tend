@@ -13,6 +13,7 @@
 import React from 'react';
 import { render, screen, userEvent } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 jest.mock('expo-font', () => ({
   useFonts: () => [true, null],
@@ -38,9 +39,11 @@ const METRICS = {
 
 function renderSheet(person: Person, onPick: jest.Mock = jest.fn()) {
   return render(
-    <SafeAreaProvider initialMetrics={METRICS}>
-      <PersonalitySheet visible person={person} onPick={onPick} onClose={jest.fn()} />
-    </SafeAreaProvider>
+    <GestureHandlerRootView>
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <PersonalitySheet visible person={person} onPick={onPick} onClose={jest.fn()} />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

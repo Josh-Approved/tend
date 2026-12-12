@@ -10,6 +10,7 @@
 
 import { getDb } from '../storage/kv';
 import type { Person, ImportantDate, Preference, Interaction, PersonalityType } from '../data/person';
+import { cleanRule } from '../data/cadence';
 import type { Conversation, ConversationFlavor, ConversationStatus } from '../data/conversation';
 
 // Memoize the in-flight PROMISE, not a resolved flag: hydration (people),
@@ -30,6 +31,7 @@ async function ensureTable(): Promise<void> {
         id              TEXT PRIMARY KEY NOT NULL,
         name            TEXT NOT NULL,
         cadenceDays     INTEGER,
+        cadenceRule     TEXT,
         lastContactedAt INTEGER,
         notes           TEXT NOT NULL,
         howWeMet        TEXT,
@@ -41,11 +43,13 @@ async function ensureTable(): Promise<void> {
         updatedAt       INTEGER NOT NULL
       );
     `);
-    // Migrate installs created before howWeMet / interactions / personalityTypes existed.
+    // Migrate installs created before howWeMet / interactions / personalityTypes /
+    // cadenceRule existed.
     for (const stmt of [
       `ALTER TABLE people ADD COLUMN howWeMet TEXT`,
       `ALTER TABLE people ADD COLUMN interactions TEXT NOT NULL DEFAULT '[]'`,
       `ALTER TABLE people ADD COLUMN personalityTypes TEXT NOT NULL DEFAULT '[]'`,
+      `ALTER TABLE people ADD COLUMN cadenceRule TEXT`,
     ]) {
       try {
         await db.execAsync(stmt);
@@ -64,6 +68,7 @@ interface PersonRow {
   id: string;
   name: string;
   cadenceDays: number | null;
+  cadenceRule: string | null;
   lastContactedAt: number | null;
   notes: string;
   howWeMet: string | null;
@@ -76,10 +81,12 @@ interface PersonRow {
 }
 
 function rowToPerson(row: PersonRow): Person {
+  const rule = row.cadenceRule ? cleanRule(JSON.parse(row.cadenceRule)) : null;
   return {
     id: row.id,
     name: row.name,
     cadenceDays: row.cadenceDays ?? null,
+    ...(rule ? { cadenceRule: rule } : {}),
     lastContactedAt: row.lastContactedAt ?? null,
     notes: row.notes,
     howWeMet: row.howWeMet ?? undefined,
@@ -104,12 +111,13 @@ export async function savePerson(person: Person): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `INSERT OR REPLACE INTO people
-      (id, name, cadenceDays, lastContactedAt, notes, howWeMet, importantDates, preferences, personalityTypes, interactions, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, name, cadenceDays, cadenceRule, lastContactedAt, notes, howWeMet, importantDates, preferences, personalityTypes, interactions, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       person.id,
       person.name,
       person.cadenceDays,
+      person.cadenceRule ? JSON.stringify(person.cadenceRule) : null,
       person.lastContactedAt,
       person.notes,
       person.howWeMet ?? null,

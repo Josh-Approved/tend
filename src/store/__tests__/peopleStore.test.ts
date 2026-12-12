@@ -128,10 +128,14 @@ describe('mutate (via renamePerson)', () => {
     expect(mSave).toHaveBeenCalledWith(expect.objectContaining({ id: idA, name: 'Adelaide', updatedAt: 2_000_000 }));
   });
 
-  it('trims the name on rename', () => {
-    const id = store().createPerson('Ada');
-    store().renamePerson(id, '  Bo  ');
-    expect(store().getPerson(id)!.name).toBe('Bo');
+  it('keeps the name exactly as typed, spaces included (tend-20261212-1)', () => {
+    // renamePerson runs per keystroke. Trimming "Mary " to "Mary" eats the space
+    // before "Ann" can follow it.
+    const id = store().createPerson('Mary');
+    store().renamePerson(id, 'Mary ');
+    expect(store().getPerson(id)!.name).toBe('Mary ');
+    store().renamePerson(id, 'Mary Ann');
+    expect(store().getPerson(id)!.name).toBe('Mary Ann');
   });
 
   it('is a no-op (no state change, no persist) for a missing id', () => {
@@ -212,6 +216,45 @@ describe('logContact', () => {
   });
 });
 
+describe('correcting a logged catch-up', () => {
+  it('edits it, moves last-in-touch, and re-syncs', () => {
+    const id = store().createPerson('Ada');
+    nowValue = 9_000_000_000;
+    store().logContact(id, 'call', 'x');
+    const entry = store().getPerson(id)!.interactions[0];
+    mSync.mockClear();
+    store().updateInteraction(id, entry.id, { kind: 'inPerson', at: 8_000_000_000, note: '  lunch ' });
+    const p = store().getPerson(id)!;
+    expect(p.interactions).toEqual([{ id: entry.id, kind: 'inPerson', at: 8_000_000_000, note: 'lunch' }]);
+    expect(p.lastContactedAt).toBe(8_000_000_000);
+    expect(mSync).toHaveBeenCalledWith(store().people);
+  });
+
+  it('deletes exactly one and falls back to the one before', () => {
+    const id = store().createPerson('Ada');
+    nowValue = 1_000_000_000;
+    store().logContact(id, 'call', 'first');
+    nowValue = 2_000_000_000;
+    store().logContact(id, 'text', 'mistake');
+    mSync.mockClear();
+    store().removeInteraction(id, store().getPerson(id)!.interactions[0].id);
+    const p = store().getPerson(id)!;
+    expect(p.interactions.map((i) => i.note)).toEqual(['first']);
+    expect(p.lastContactedAt).toBe(1_000_000_000);
+    expect(mSync).toHaveBeenCalledWith(store().people);
+  });
+});
+
+describe('custom cadence', () => {
+  it('stores the rule, and a later preset clears it', () => {
+    const id = store().createPerson('Ada');
+    store().setCadence(id, 7, { every: 1, unit: 'week', weekdays: [0] });
+    expect(store().getPerson(id)!.cadenceRule).toEqual({ every: 1, unit: 'week', weekdays: [0] });
+    store().setCadence(id, 30);
+    expect(store().getPerson(id)!).not.toHaveProperty('cadenceRule');
+  });
+});
+
 // ── setNotes / setHowWeMet ───────────────────────────────────────────────────
 describe('setNotes', () => {
   it('stores notes verbatim (no trimming)', () => {
@@ -222,16 +265,16 @@ describe('setNotes', () => {
 });
 
 describe('setHowWeMet', () => {
-  it('trims and keeps a non-empty value', () => {
+  it('keeps each keystroke exactly, spaces included (tend-20261212-1)', () => {
     const id = store().createPerson('Ada');
-    store().setHowWeMet(id, '  met at work  ');
-    expect(store().getPerson(id)!.howWeMet).toBe('met at work');
+    store().setHowWeMet(id, 'met ');
+    expect(store().getPerson(id)!.howWeMet).toBe('met ');
   });
 
-  it('collapses a blank value to undefined', () => {
+  it('collapses an emptied field to undefined', () => {
     const id = store().createPerson('Ada');
     store().setHowWeMet(id, 'x');
-    store().setHowWeMet(id, '   ');
+    store().setHowWeMet(id, '');
     expect(store().getPerson(id)!.howWeMet).toBeUndefined();
   });
 });
@@ -286,22 +329,40 @@ describe('important dates', () => {
     expect(mSync).not.toHaveBeenCalled();
   });
 
-  it('clearBirthday removes the birthday but keeps other dates', () => {
+  it('edits one date in place, keeping its id, and reschedules WITH a prompt', () => {
     const id = store().createPerson('Ada');
     store().addImportantDate(id, 'Anniversary', 6, 1);
-    store().setBirthday(id, 3, 14);
-    mSync.mockClear();
+    const { id: dateId } = store().getPerson(id)!.importantDates[0];
     mOptIn.mockClear();
-    store().clearBirthday(id);
-    const dates = store().getPerson(id)!.importantDates;
-    expect(dates.some((d) => d.label.toLowerCase() === 'birthday')).toBe(false);
-    expect(dates.map((d) => d.label)).toEqual(['Anniversary']);
-    expect(mSync).toHaveBeenCalledWith(store().people);
+    store().updateImportantDate(id, dateId, { label: 'Wedding', day: 2, reminder: 'off' });
+    expect(store().getPerson(id)!.importantDates).toEqual([
+      expect.objectContaining({ id: dateId, label: 'Wedding', month: 6, day: 2, reminder: 'off' }),
+    ]);
+    expect(mOptIn).toHaveBeenCalledWith(store().people);
+  });
+
+  it('renaming a date to Birthday replaces the old birthday, never doubles it', () => {
+    const id = store().createPerson('Ada');
+    store().setBirthday(id, 3, 14);
+    store().addImportantDate(id, 'Her day', 4, 1);
+    const other = store().getPerson(id)!.importantDates.find((d) => d.label === 'Her day')!;
+    store().updateImportantDate(id, other.id, { label: 'birthday' });
+    expect(store().getPerson(id)!.importantDates.map((d) => d.id)).toEqual([other.id]);
   });
 });
 
 // ── preferences ──────────────────────────────────────────────────────────────
 describe('preferences', () => {
+  it('edits one in place, and refuses to blank it', () => {
+    const id = store().createPerson('Ada');
+    store().addPreference(id, 'like', 'Tulips');
+    const { id: prefId } = store().getPerson(id)!.preferences[0];
+    store().updatePreference(id, prefId, { kind: 'dislike', text: ' Lilies ' });
+    expect(store().getPerson(id)!.preferences).toEqual([{ id: prefId, kind: 'dislike', text: 'Lilies' }]);
+    store().updatePreference(id, prefId, { text: '  ' });
+    expect(store().getPerson(id)!.preferences[0].text).toBe('Lilies');
+  });
+
   it('adds a trimmed preference', () => {
     const id = store().createPerson('Ada');
     store().addPreference(id, 'gift', '  fountain pen  ');

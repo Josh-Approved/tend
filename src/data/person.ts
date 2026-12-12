@@ -16,6 +16,8 @@
  */
 
 import { makeId } from '../lib/id';
+import { cleanRule, dueAfter, type CadenceRule } from './cadence';
+import { cleanDateChoice, type DateReminderChoice } from './dateReminder';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 /** Within this many days of due, a person reads as "soon" rather than "ok". */
@@ -38,6 +40,8 @@ export interface ImportantDate {
   month: number; // 1-12
   day: number; // 1-31
   year?: number; // optional
+  /** This date's own reminder timing. Absent = the app-wide one in Settings. */
+  reminder?: DateReminderChoice;
 }
 
 export type InteractionKind = 'call' | 'text' | 'inPerson' | 'other';
@@ -73,7 +77,9 @@ export interface Person {
   name: string;
   /** Days between intended check-ins. null = no reminder cadence. */
   cadenceDays: number | null;
-  /** When you last reached out, ms epoch. null = never. */
+  /** The exact schedule, when it's a custom one (see ./cadence). Absent = a preset. */
+  cadenceRule?: CadenceRule;
+  /** When you were last in touch, ms epoch. null = never. */
   lastContactedAt: number | null;
   notes: string;
   /** How you met / where it started. */
@@ -97,15 +103,6 @@ export interface DueStatus {
   dueAt: number | null;
   daysUntilDue: number | null;
 }
-
-/** Cadence presets offered in the UI, in days. null = no reminder. */
-export const CADENCE_PRESETS: ReadonlyArray<{ key: string; days: number | null }> = [
-  { key: 'none', days: null },
-  { key: 'weekly', days: 7 },
-  { key: 'biweekly', days: 14 },
-  { key: 'monthly', days: 30 },
-  { key: 'quarterly', days: 90 },
-];
 
 export const INTERACTION_KINDS: readonly InteractionKind[] = ['call', 'text', 'inPerson', 'other'];
 
@@ -153,6 +150,13 @@ export function makeImportantDate(label: string, month: number, day: number, yea
   return { id: makeId('date'), label: label.trim() || 'Date', month, day, year };
 }
 
+/** True for a month/day a person could mean. Feb 29 counts; Feb 30 doesn't. */
+export function isRealMonthDay(month: number, day: number): boolean {
+  if (!Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (month < 1 || month > 12 || day < 1) return false;
+  return day <= new Date(2000, month, 0).getDate(); // 2000 is a leap year
+}
+
 export function makeInteraction(kind: InteractionKind, note?: string, at = Date.now()): Interaction {
   const trimmed = note?.trim();
   return { id: makeId('int'), at, kind, note: trimmed ? trimmed : undefined };
@@ -185,15 +189,13 @@ export function otherImportantDates(person: Person): ImportantDate[] {
 
 /**
  * Replace any existing birthday with a single canonical one — pure updater over
- * a dates array (the store applies it). Non-birthday dates are untouched.
+ * a dates array (the store applies it). Non-birthday dates are untouched, and a
+ * birthday's own reminder timing survives correcting the day.
  */
 export function withBirthday(dates: ImportantDate[], month: number, day: number, year?: number): ImportantDate[] {
-  return [...dates.filter((d) => !isBirthday(d)), makeImportantDate(BIRTHDAY_LABEL, month, day, year)];
-}
-
-/** Drop the birthday, keeping every other date. Pure. */
-export function withoutBirthday(dates: ImportantDate[]): ImportantDate[] {
-  return dates.filter((d) => !isBirthday(d));
+  const reminder = dates.find(isBirthday)?.reminder;
+  const next = makeImportantDate(BIRTHDAY_LABEL, month, day, year);
+  return [...dates.filter((d) => !isBirthday(d)), reminder ? { ...next, reminder } : next];
 }
 
 export function activePeople(people: Person[]): Person[] {
@@ -206,30 +208,56 @@ export function sortedInteractions(person: Person): Interaction[] {
 }
 
 /**
+ * Swap in an edited history and move "last in touch" to match it.
+ *
+ * `lastContactedAt` is normally the newest entry's time, so correcting or
+ * deleting that entry has to move it too, or the reminder keeps counting from
+ * something that didn't happen. The exception is a date the history doesn't
+ * explain (an import that carried one, a record older than the history): that
+ * one is kept unless the history now has something newer.
+ */
+export function withInteractions(person: Person, interactions: Interaction[]): Person {
+  const newest = (list: Interaction[]) =>
+    list.reduce<number | null>((max, i) => (max == null || i.at > max ? i.at : max), null);
+  const before = newest(person.interactions);
+  const after = newest(interactions);
+  const unexplained =
+    person.lastContactedAt != null && (before == null || person.lastContactedAt > before);
+  const lastContactedAt = unexplained
+    ? Math.max(person.lastContactedAt!, after ?? 0)
+    : after;
+  return { ...person, interactions, lastContactedAt };
+}
+
+/**
  * The trust core: when is this person due for a check-in, and how does it read?
  * Pure + deterministic (now is passed in). The clock starts from the last time
- * you reached out — or, if you never have, from when you added them. No cadence
- * means no due state (the app never nags about someone you didn't ask it to).
+ * you were in touch — or, if you never have been, from when you added them. No
+ * cadence means no due state (the app never nags about someone you didn't ask
+ * it to).
+ *
+ * Due is a DAY, not a moment. The reminder arrives on that day at the hour
+ * chosen in Settings, so the list has to call them due from the start of it too.
  */
 export function dueStatus(person: Person, now: number, soonWindowDays = SOON_WINDOW_DAYS): DueStatus {
   if (person.cadenceDays == null || person.cadenceDays <= 0) {
     return { state: 'none', dueAt: null, daysUntilDue: null };
   }
   const base = person.lastContactedAt ?? person.createdAt;
-  const dueAt = base + person.cadenceDays * DAY_MS;
-  const msUntil = dueAt - now;
-  const daysUntilDue = Math.ceil(msUntil / DAY_MS);
+  const dueAt = dueAfter(base, person.cadenceDays, person.cadenceRule);
+  const daysUntilDue = daysUntil(startOfDay(dueAt), now);
   let state: DueState;
-  if (msUntil <= 0) state = 'overdue';
+  if (daysUntilDue <= 0) state = 'overdue';
   else if (daysUntilDue <= soonWindowDays) state = 'soon';
   else state = 'ok';
   return { state, dueAt, daysUntilDue };
 }
 
-/** Whole days since you last reached out (from creation if never). Always >= 0. */
+/** Whole calendar days since you were last in touch (from creation if never).
+ *  Always >= 0. Yesterday evening is 1, not 0. */
 export function daysSinceContact(person: Person, now: number): number {
   const base = person.lastContactedAt ?? person.createdAt;
-  return Math.max(0, Math.floor((now - base) / DAY_MS));
+  return Math.max(0, -daysUntil(startOfDay(base), now));
 }
 
 const URGENCY: Record<DueState, number> = { overdue: 0, soon: 1, ok: 2, none: 3 };
@@ -285,11 +313,15 @@ export function nextOccurrence(date: ImportantDate, now: number): number {
   return next;
 }
 
+/** Local midnight at the start of the day containing `ms`. */
+export function startOfDay(ms: number): number {
+  const d = new Date(ms);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
 /** Whole calendar days from today until `ms` (0 = today). Pure. */
 export function daysUntil(ms: number, now: number): number {
-  const d = new Date(now);
-  const startOfToday = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  return Math.round((ms - startOfToday) / DAY_MS);
+  return Math.round((ms - startOfDay(now)) / DAY_MS);
 }
 
 export interface UpcomingDate {
@@ -329,14 +361,14 @@ export function sanitizeImportedPerson(raw: unknown): Person | null {
       if (!d || typeof d !== 'object') continue;
       const o = d as Record<string, unknown>;
       if (typeof o.month !== 'number' || typeof o.day !== 'number') continue;
-      importantDates.push(
-        makeImportantDate(
-          typeof o.label === 'string' ? o.label : 'Date',
-          o.month,
-          o.day,
-          typeof o.year === 'number' ? o.year : undefined
-        )
+      const date = makeImportantDate(
+        typeof o.label === 'string' ? o.label : 'Date',
+        o.month,
+        o.day,
+        typeof o.year === 'number' ? o.year : undefined
       );
+      const reminder = cleanDateChoice(o.reminder);
+      importantDates.push(reminder ? { ...date, reminder } : date);
     }
   }
 
@@ -375,9 +407,12 @@ export function sanitizeImportedPerson(raw: unknown): Person | null {
     }
   }
 
+  const cadenceRule = typeof r.cadenceDays === 'number' ? cleanRule(r.cadenceRule) : null;
+
   return {
     ...base,
     cadenceDays: typeof r.cadenceDays === 'number' ? r.cadenceDays : null,
+    ...(cadenceRule ? { cadenceRule } : {}),
     lastContactedAt: typeof r.lastContactedAt === 'number' ? r.lastContactedAt : null,
     notes: typeof r.notes === 'string' ? r.notes : '',
     howWeMet: typeof r.howWeMet === 'string' && r.howWeMet.trim() ? r.howWeMet : undefined,

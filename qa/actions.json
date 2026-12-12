@@ -124,7 +124,7 @@
     {
       "id": "components/ReviewModal#common.notnow",
       "label": "common.notNow",
-      "where": "src/components/ReviewModal.tsx:162",
+      "where": "src/components/ReviewModal.tsx:226",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/ReviewModal.linkSafety.test.tsx"
@@ -134,7 +134,7 @@
     {
       "id": "components/ScreenHeader#common.back",
       "label": "common.back",
-      "where": "src/components/ScreenHeader.tsx:38",
+      "where": "src/components/ScreenHeader.tsx:52",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/ScreenHeader.component.test.tsx"
@@ -284,7 +284,7 @@
     {
       "id": "screens/PersonDetailScreen#person.nameplaceholder",
       "label": "person.namePlaceholder",
-      "where": "src/screens/PersonDetailScreen.tsx:106",
+      "where": "src/screens/PersonDetailScreen.tsx:98",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -294,7 +294,7 @@
     {
       "id": "screens/PersonDetailScreen#common.save",
       "label": "common.save",
-      "where": "src/screens/PersonDetailScreen.tsx:127",
+      "where": "src/screens/PersonDetailScreen.tsx:119",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -302,19 +302,9 @@
       "note": "Pressable · onPress — asserts the store stays empty until Save, then that Save creates the person and replaces the draft route with it"
     },
     {
-      "id": "screens/PersonDetailScreen#person.reachedout",
-      "label": "person.reachedOut",
-      "where": "src/screens/PersonDetailScreen.tsx:267",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
-      },
-      "note": "Pressable · onPress — logs a catch-up and asserts the interaction the store actually holds, plus that the note box clears"
-    },
-    {
       "id": "screens/PersonDetailScreen#htc.add",
       "label": "htc.add",
-      "where": "src/screens/PersonDetailScreen.tsx:357",
+      "where": "src/screens/PersonDetailScreen.tsx:283",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -324,7 +314,7 @@
     {
       "id": "screens/PersonDetailScreen#person.deleteperson",
       "label": "person.deletePerson",
-      "where": "src/screens/PersonDetailScreen.tsx:368",
+      "where": "src/screens/PersonDetailScreen.tsx:294",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -342,19 +332,9 @@
       "note": "Pressable · onPress — presses the gear on BOTH the caught-up and the due branch and asserts Settings is where it lands"
     },
     {
-      "id": "components/DatesSheet#person.remove",
-      "label": "person.remove",
-      "where": "src/components/DatesSheet.tsx:144",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
-      },
-      "note": "Pressable · onPress — the birthday’s Trash clears the birthday and nothing else"
-    },
-    {
       "id": "components/DatesSheet#person.adddate",
       "label": "person.addDate",
-      "where": "src/components/DatesSheet.tsx:211",
+      "where": "src/components/DatesSheet.tsx:177",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
@@ -494,7 +474,7 @@
     {
       "id": "components/DrilldownRow#pressable-onpress",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/DrilldownRow.tsx:35",
+      "where": "src/components/DrilldownRow.tsx:42",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/DrilldownKit.component.test.tsx"
@@ -512,29 +492,19 @@
       "note": "Pressable · onPress · dynamic/child-text label — presses a chip and asserts the picked key, plus that the selected state is announced, not just filled"
     },
     {
-      "id": "components/PrefsSheet#person.remove",
-      "label": "person.remove",
-      "where": "src/components/PrefsSheet.tsx:55",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/components/__tests__/PrefsSheet.component.test.tsx"
-      },
-      "note": "Pressable · onPress — presses the X on a preference and asserts it is removed by id"
-    },
-    {
-      "id": "components/PrefsSheet#pressable-setkind",
+      "id": "components/PrefsSheet#pressable-seteditingid",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/PrefsSheet.tsx:71",
+      "where": "src/components/PrefsSheet.tsx:48",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/PrefsSheet.component.test.tsx"
       },
-      "note": "Pressable · onPress · dynamic/child-text label — picks a kind chip and asserts the entry is filed under THAT kind, not the default"
+      "note": "Pressable · onPress — opens a saved like in its editor"
     },
     {
       "id": "components/PrefsSheet#person.prefplaceholder",
       "label": "person.prefPlaceholder",
-      "where": "src/components/PrefsSheet.tsx:85",
+      "where": "src/components/PrefsSheet.tsx:70",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/PrefsSheet.component.test.tsx"
@@ -544,7 +514,7 @@
     {
       "id": "components/PrefsSheet#person.addpref",
       "label": "person.addPref",
-      "where": "src/components/PrefsSheet.tsx:95",
+      "where": "src/components/PrefsSheet.tsx:80",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/PrefsSheet.component.test.tsx"
@@ -564,7 +534,7 @@
     {
       "id": "components/DatesSheet#common.save",
       "label": "common.save",
-      "where": "src/components/DatesSheet.tsx:130",
+      "where": "src/components/DatesSheet.tsx:151",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
@@ -572,29 +542,9 @@
       "note": "Pressable · onPress — stores the birthday from its own check, and refuses a month/day that cannot exist"
     },
     {
-      "id": "components/DatesSheet#person.remove-2",
-      "label": "person.remove",
-      "where": "src/components/DatesSheet.tsx:170",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
-      },
-      "note": "Pressable · onPress — presses the Trash on a non-birthday date and asserts it is removed by id, leaving the birthday alone"
-    },
-    {
-      "id": "screens/PersonDetailScreen#pressable-setlogkind",
-      "label": "Pressable (dynamic label)",
-      "where": "src/screens/PersonDetailScreen.tsx:244",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
-      },
-      "note": "Pressable · onPress · dynamic/child-text label — picks an interaction-kind chip and asserts the catch-up is logged under THAT kind"
-    },
-    {
       "id": "screens/PersonDetailScreen#pressable-navigation.navigate",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/PersonDetailScreen.tsx:344",
+      "where": "src/screens/PersonDetailScreen.tsx:270",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -604,7 +554,7 @@
     {
       "id": "screens/SettingsScreen#settings.birthdayreminders",
       "label": "settings.birthdayReminders",
-      "where": "src/screens/SettingsScreen.tsx:137",
+      "where": "src/screens/SettingsScreen.tsx:142",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/SettingsScreen.component.test.tsx"
@@ -614,7 +564,7 @@
     {
       "id": "components/DrilldownSheet#pressable-onpress",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/DrilldownSheet.tsx:164",
+      "where": "src/components/DrilldownSheet.tsx:199",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/DrilldownKit.component.test.tsx"
@@ -694,7 +644,7 @@
     {
       "id": "components/ReviewModal#about.review",
       "label": "about.review",
-      "where": "src/components/ReviewModal.tsx:150",
+      "where": "src/components/ReviewModal.tsx:214",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/ReviewModal.linkSafety.test.tsx"
@@ -714,7 +664,7 @@
     {
       "id": "components/TipJarSheet#common.done",
       "label": "common.done",
-      "where": "src/components/TipJarSheet.tsx:112",
+      "where": "src/components/TipJarSheet.tsx:124",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/TipJarSheet.component.test.tsx"
@@ -724,7 +674,7 @@
     {
       "id": "components/TipJarSheet#pressable-ontip",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/TipJarSheet.tsx:146",
+      "where": "src/components/TipJarSheet.tsx:158",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/TipJarSheet.component.test.tsx"
@@ -734,7 +684,7 @@
     {
       "id": "components/TipJarSheet#common.maybelater",
       "label": "common.maybeLater",
-      "where": "src/components/TipJarSheet.tsx:178",
+      "where": "src/components/TipJarSheet.tsx:190",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/TipJarSheet.component.test.tsx"
@@ -830,6 +780,126 @@
         "ref": "src/screens/__tests__/ConversationDetailScreen.component.test.tsx"
       },
       "note": "Pressable · onPress · dynamic/child-text label — presses a flavor chip and asserts the store flavor changed and the prompts re-tailored"
+    },
+    {
+      "id": "components/CadenceSheet#pressable-toggleweekday",
+      "label": "Pressable (dynamic label)",
+      "where": "src/components/CadenceSheet.tsx:158",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "picks Sunday in a custom cadence and asserts the stored rule"
+    },
+    {
+      "id": "components/DatesSheet#pressable-seteditingid",
+      "label": "Pressable (dynamic label)",
+      "where": "src/components/DatesSheet.tsx:100",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
+      },
+      "note": "opens a saved date in its editor"
+    },
+    {
+      "id": "components/DeleteEntryButton#common.delete",
+      "label": "common.delete",
+      "where": "src/components/DeleteEntryButton.tsx:17",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
+      },
+      "note": "presses Delete and asserts nothing goes until confirmed"
+    },
+    {
+      "id": "components/DeleteEntryButton#alert-common.delete",
+      "label": "common.delete",
+      "where": "src/components/DeleteEntryButton.tsx:12",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/DatesSheet.component.test.tsx"
+      },
+      "note": "confirms the delete and asserts the entry goes"
+    },
+    {
+      "id": "components/PersonTextSheet#textinput-persontextsheet-1",
+      "label": "TextInput (dynamic label)",
+      "where": "src/components/PersonTextSheet.tsx:61",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "types a sentence with spaces; Done returns to the person"
+    },
+    {
+      "id": "components/PrefEditSheet#edit.note",
+      "label": "edit.note",
+      "where": "src/components/PrefEditSheet.tsx:59",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/PrefsSheet.component.test.tsx"
+      },
+      "note": "rewords a saved like"
+    },
+    {
+      "id": "components/ScreenHeader#common.done",
+      "label": "common.done",
+      "where": "src/components/ScreenHeader.tsx:88",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/PrefsSheet.component.test.tsx"
+      },
+      "note": "Done saves the edit"
+    },
+    {
+      "id": "components/Stepper#pressable-onpress",
+      "label": "Pressable (dynamic label)",
+      "where": "src/components/Stepper.tsx:37",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "steps a custom cadence from 3 to 2"
+    },
+    {
+      "id": "components/LogCatchUpCard#pressable-setlogkind",
+      "label": "Pressable (dynamic label)",
+      "where": "src/components/LogCatchUpCard.tsx:71",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "Pressable · onPress · dynamic/child-text label — picks an interaction-kind chip and asserts the catch-up is logged under THAT kind"
+    },
+    {
+      "id": "components/LogCatchUpCard#person.reachedout",
+      "label": "person.reachedOut",
+      "where": "src/components/LogCatchUpCard.tsx:94",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "Pressable · onPress — logs a catch-up and asserts the interaction the store actually holds, plus that the note box clears"
+    },
+    {
+      "id": "components/LogCatchUpCard#pressable-onedit",
+      "label": "Pressable (dynamic label)",
+      "where": "src/components/LogCatchUpCard.tsx:112",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "opens a logged catch-up, edits it, and deletes it"
+    },
+    {
+      "id": "components/LogCatchUpCard#person.historyall",
+      "label": "person.historyAll",
+      "where": "src/components/LogCatchUpCard.tsx:127",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
+      },
+      "note": "shows every older catch-up"
     }
   ]
 }

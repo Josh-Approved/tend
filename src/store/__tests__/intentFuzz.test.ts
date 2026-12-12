@@ -79,6 +79,8 @@ type PeopleStore = {
     renamePerson: (id: string, name: string) => void;
     setCadence: (id: string, cadenceDays: number | null) => void;
     logContact: (id: string, kind?: InteractionKind, note?: string) => void;
+    removeInteraction: (id: string, interactionId: string) => void;
+    updatePreference: (id: string, prefId: string, patch: { kind: PreferenceKind; text: string }) => void;
     setNotes: (id: string, notes: string) => void;
     setHowWeMet: (id: string, howWeMet: string) => void;
     addImportantDate: (id: string, label: string, month: number, day: number, year?: number) => void;
@@ -126,10 +128,14 @@ function pickId(m: Model, r: Real, n: number): string | null {
 /** Independent re-derivation of the reminder state — the I-DUE oracle. */
 function expectedDueState(p: Person, now: number): DueState {
   if (p.cadenceDays == null || p.cadenceDays <= 0) return 'none';
-  const base = p.lastContactedAt ?? p.createdAt;
-  const msUntil = base + p.cadenceDays * DAY_MS - now;
-  if (msUntil <= 0) return 'overdue';
-  return Math.ceil(msUntil / DAY_MS) <= SOON_WINDOW_DAYS ? 'soon' : 'ok';
+  // Due is a calendar day: count midnights between now and the due instant.
+  const due = new Date((p.lastContactedAt ?? p.createdAt) + p.cadenceDays * DAY_MS);
+  const today = new Date(now);
+  due.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((due.getTime() - today.getTime()) / DAY_MS);
+  if (days <= 0) return 'overdue';
+  return days <= SOON_WINDOW_DAYS ? 'soon' : 'ok';
 }
 
 /** I-FIELDS + I-GONE: every live person reads back exactly the ledger, and the
@@ -188,11 +194,12 @@ function checkRoundTrip(r: Real): void {
     const restored = sanitizeImportedPerson(JSON.parse(JSON.stringify(p)));
     intent(`export/import must restore person "${p.name}"`, restored != null);
     if (!restored) continue;
-    intent('name round-trips', restored.name === p.name);
+    // A live field can hold a half-typed trailing space; import tidies it.
+    intent('name round-trips', restored.name === p.name.trim());
     intent('cadence round-trips', restored.cadenceDays === p.cadenceDays);
     intent('last-contact round-trips', restored.lastContactedAt === p.lastContactedAt);
     intent('notes round-trip', restored.notes === p.notes);
-    intent('howWeMet round-trips', restored.howWeMet === p.howWeMet);
+    intent('howWeMet round-trips', restored.howWeMet === (p.howWeMet?.trim() ? p.howWeMet : undefined));
     intent('important dates round-trip', sameDates(restored.importantDates, p.importantDates));
     intent('preferences round-trip', samePrefs(restored.preferences, p.preferences));
     intent(
@@ -242,7 +249,7 @@ class Rename implements fc.Command<Model, Real> {
     const id = pickId(m, r, this.pick);
     if (!id) return;
     r.store.getState().renamePerson(id, this.name);
-    m.people.get(id)!.name = this.name.trim();
+    m.people.get(id)!.name = this.name; // exactly as typed
     checkFields(m, r);
   }
   toString = () => `rename(#${this.pick}, ${JSON.stringify(this.name)})`;
@@ -268,8 +275,7 @@ class SetHowWeMet implements fc.Command<Model, Real> {
     const id = pickId(m, r, this.pick);
     if (!id) return;
     r.store.getState().setHowWeMet(id, this.text);
-    const trimmed = this.text.trim();
-    m.people.get(id)!.howWeMet = trimmed ? trimmed : undefined;
+    m.people.get(id)!.howWeMet = this.text || undefined; // exactly as typed
     checkFields(m, r);
   }
   toString = () => `howWeMet(#${this.pick})`;
@@ -301,6 +307,43 @@ class LogContact implements fc.Command<Model, Real> {
     checkFields(m, r);
   }
   toString = () => `log(#${this.pick}, ${this.kind})`;
+}
+
+/** Delete a catch-up: exactly one goes, and an emptied history reads as never
+ *  in touch rather than still counting from an entry that's gone. */
+class RemoveInteraction implements fc.Command<Model, Real> {
+  constructor(readonly pick: number, readonly idx: number) {}
+  check = (m: Model) => [...m.people.values()].some((p) => p.interactions > 0);
+  run(m: Model, r: Real): void {
+    const id = pickId(m, r, this.pick);
+    if (!id) return;
+    const p = live(r).find((x) => x.id === id)!;
+    if (p.interactions.length === 0) return;
+    r.store.getState().removeInteraction(id, p.interactions[this.idx % p.interactions.length].id);
+    const mp = m.people.get(id)!;
+    mp.interactions -= 1;
+    mp.hasContact = mp.interactions > 0;
+    checkFields(m, r);
+  }
+  toString = () => `rmLog(#${this.pick}, ${this.idx})`;
+}
+
+/** Edit a like in place: same slot, new kind and words; a blank edit is refused. */
+class EditPref implements fc.Command<Model, Real> {
+  constructor(readonly pick: number, readonly idx: number, readonly kind: PreferenceKind, readonly text: string) {}
+  check = (m: Model) => [...m.people.values()].some((p) => p.prefs.length > 0);
+  run(m: Model, r: Real): void {
+    const id = pickId(m, r, this.pick);
+    if (!id) return;
+    const p = live(r).find((x) => x.id === id)!;
+    if (p.preferences.length === 0) return;
+    const i = this.idx % p.preferences.length;
+    r.store.getState().updatePreference(id, p.preferences[i].id, { kind: this.kind, text: this.text });
+    const mp = m.people.get(id)!;
+    mp.prefs[i] = { kind: this.kind, text: this.text.trim() || mp.prefs[i].text };
+    checkFields(m, r);
+  }
+  toString = () => `editPref(#${this.pick}, ${this.idx}, ${this.kind})`;
 }
 
 class AddDate implements fc.Command<Model, Real> {
@@ -492,6 +535,8 @@ const commands: fc.Arbitrary<fc.Command<Model, Real>>[] = [
   fc.tuple(fc.nat(), fc.nat()).map(([p, i]) => new RemoveDate(p, i)),
   fc.tuple(fc.nat(), fc.constantFrom(...PREF_KINDS), text).map(([p, k, t]) => new AddPref(p, k, t)),
   fc.tuple(fc.nat(), fc.nat()).map(([p, i]) => new RemovePref(p, i)),
+  fc.tuple(fc.nat(), fc.nat(), fc.constantFrom(...PREF_KINDS), text).map(([p, i, k, t]) => new EditPref(p, i, k, t)),
+  fc.tuple(fc.nat(), fc.nat()).map(([p, i]) => new RemoveInteraction(p, i)),
   fc
     .tuple(fc.nat(), fc.constantFrom(...FRAMEWORKS), fc.oneof(fc.constant<string | null>(null), fc.constantFrom('5', '9', 'secure', 'anxious')))
     .map(([p, f, v]) => new SetPersonality(p, f, v)),

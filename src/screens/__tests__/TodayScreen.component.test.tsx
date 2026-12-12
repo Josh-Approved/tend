@@ -134,7 +134,7 @@ describe('TodayScreen list', () => {
     const user = userEvent.setup({ delay: 0 });
     await renderToday();
 
-    await user.press(screen.getByRole('button', { name: 'Reached out' }));
+    await user.press(screen.getByRole('button', { name: 'Touched base' }));
 
     expect(mockState.logContact).toHaveBeenCalledWith(ada.id);
     expect(navigation.navigate).not.toHaveBeenCalled();

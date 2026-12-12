@@ -6,8 +6,11 @@
  * become neutral items, and what the OS is therefore asked to arm. It carries
  * forward every guarantee the old hand-rolled `planReminders` was pinned on:
  *
- *   - a FUTURE due moment is armed at the exact instant, never clamped to
- *     "just after the app opens" (the 6-months-out / never-reopen case),
+ *   - a FUTURE due day is armed on that day at the chosen hour, never clamped
+ *     to "just after the app opens" (the 6-months-out / never-reopen case),
+ *   - a repeat keeps arriving on schedule when nothing is logged, but never at
+ *     the cost of someone else's first reminder,
+ *   - a date reminds on the timing set for it, and never after the day,
  *   - an ALREADY-overdue person gets exactly one catch-up nudge, and reopening
  *     the app cannot re-fire it,
  *   - logging contact starts a new cycle, which re-arms,
@@ -42,7 +45,8 @@ import {
   makePerson,
   type Person,
 } from '../../data/person';
-import { planReminders, type PlannedReminder } from '../../data/reminderPlan';
+import { atHour, planReminders, type PlannedReminder } from '../../data/reminderPlan';
+import type { DateReminderRule } from '../../data/dateReminder';
 import {
   dateItemId,
   migrateReminderMarks,
@@ -80,11 +84,11 @@ afterEach(() => {
 });
 
 describe('reach-out items', () => {
-  it('arms a future due moment at the EXACT instant (delivers with the app closed)', () => {
+  it('arms the due day at the notification hour (delivers with the app closed)', () => {
     const p = person('Mom', { cadenceDays: 7, lastContactedAt: NOW - 2 * DAY_MS });
     const due = NOW - 2 * DAY_MS + 7 * DAY_MS;
     const r = plan([p]);
-    expect(reachOutFor(p, r)?.at).toBe(due);
+    expect(reachOutFor(p, r)?.at).toBe(atHour(due, 9));
     // never clamped to "just after the app opened"
     expect(reachOutFor(p, r)!.at).toBeGreaterThan(NOW + 60_000);
     expect(r.marks[reachOutItemId(p.id)]).toBe(due);
@@ -96,7 +100,29 @@ describe('reach-out items', () => {
     const p = person('Later', { cadenceDays: 180, lastContactedAt: NOW });
     const due = NOW + 180 * DAY_MS;
     const r = plan([p], { marks: { [reachOutItemId(p.id)]: due } });
-    expect(reachOutFor(p, r)?.at).toBe(due);
+    expect(reachOutFor(p, r)?.at).toBe(atHour(due, 9));
+  });
+
+  it('a late-night log never earns a late-night reminder', () => {
+    const p = person('Owl', { cadenceDays: 7, lastContactedAt: new Date(2026, 5, 9, 23, 40).getTime() });
+    expect(new Date(reachOutFor(p, plan([p]))!.at)).toEqual(new Date(2026, 5, 16, 9));
+  });
+
+  it('keeps arriving every cycle until something is logged', () => {
+    const p = person('Mom', { cadenceDays: 7, lastContactedAt: NOW - 2 * DAY_MS });
+    const days = plan([p]).reminders.map((x) => new Date(x.at).getDate());
+    expect(days).toEqual([15, 22, 29, 6]); // 15, 22, 29 June, 6 July
+  });
+
+  it('"every Sunday" arrives on Sundays', () => {
+    const p = person('Mom', {
+      cadenceDays: 7,
+      cadenceRule: { every: 1, unit: 'week', weekdays: [0] },
+      lastContactedAt: NOW,
+    });
+    const r = plan([p]);
+    expect(r.reminders).toHaveLength(4);
+    expect(r.reminders.every((x) => new Date(x.at).getDay() === 0)).toBe(true);
   });
 
   it('overdue with no prior mark: one catch-up nudge shortly after, cycle remembered', () => {
@@ -120,7 +146,7 @@ describe('reach-out items', () => {
     const p = person('Old', { cadenceDays: 7, lastContactedAt: NOW - DAY_MS });
     const due = NOW - DAY_MS + 7 * DAY_MS;
     const r = plan([p], { marks: { [reachOutItemId(p.id)]: NOW - 30 * DAY_MS } });
-    expect(reachOutFor(p, r)?.at).toBe(due);
+    expect(reachOutFor(p, r)?.at).toBe(atHour(due, 9));
     expect(r.marks[reachOutItemId(p.id)]).toBe(due);
   });
 
@@ -191,7 +217,7 @@ describe('important-date items', () => {
     });
     const due = NOW - 2 * DAY_MS + 7 * DAY_MS;
     const r = plan([p], { excludeBirthdays: true });
-    expect(reachOutFor(p, r)?.at).toBe(due);
+    expect(reachOutFor(p, r)?.at).toBe(atHour(due, 9));
     expect(r.marks[reachOutItemId(p.id)]).toBe(due);
     expect(labels(r)).toEqual([]);
   });
@@ -203,7 +229,55 @@ describe('important-date items', () => {
   });
 });
 
+describe('first and repeat reminders for dates', () => {
+  const inDays = (n: number, patch = {}) => {
+    const d = new Date(NOW + n * DAY_MS);
+    return { ...makeImportantDate('Birthday', d.getMonth() + 1, d.getDate()), ...patch };
+  };
+  const offsets = (dates: Person['importantDates'], dateRule?: DateReminderRule) =>
+    planReminders(reminderItems([person('Ada', { importantDates: dates })], { dateRule }), NOW).reminders.map(
+      (r) => r.daysBeforeDue
+    );
+
+  it('follows the app-wide timing', () => {
+    expect(offsets([inDays(20)], { leadDays: 7, repeatDays: 3 })).toEqual([7, 4, 1, 0]);
+  });
+
+  it('a date with its own timing ignores the app-wide one; "off" means off', () => {
+    const rule = { leadDays: 7, repeatDays: null };
+    expect(offsets([inDays(20, { reminder: { leadDays: 1, repeatDays: 0 } })], rule)).toEqual([1, 0]);
+    expect(offsets([inDays(20, { reminder: 'off' })], rule)).toEqual([]);
+  });
+
+  it('saved inside the lead time, it still sends what is left', () => {
+    expect(offsets([inDays(3)], { leadDays: 7, repeatDays: 3 })).toEqual([1, 0]);
+  });
+
+  it('says how far off the day is', () => {
+    const title = (n: number) =>
+      reminderCopy({
+        key: 'k', itemId: 'i', label: 'Ada', at: NOW, kind: 'ahead', kindKey: 'birthday',
+        daysBeforeDue: n, meta: { dateLabel: 'Birthday' },
+      }).title;
+    expect(title(0)).toBe("Ada's Birthday is today");
+    expect(title(1)).toBe("Ada's Birthday is tomorrow");
+    expect(title(7)).toBe("Ada's Birthday is in 7 days");
+  });
+});
+
 describe('the iOS pending-notification cap (the defect this adoption fixes)', () => {
+  it("never drops someone's only reminder to make room for someone else's repeat", () => {
+    // 40 weekly people would want 160; the one yearly person is the soonest to
+    // be squeezed out by a plain soonest-first cut.
+    const weekly = Array.from({ length: 40 }, (_, i) =>
+      person(`P${i}`, { cadenceDays: 7, lastContactedAt: NOW - DAY_MS })
+    );
+    const yearly = person('Yearly', { cadenceDays: 365, lastContactedAt: NOW });
+    const r = plan([...weekly, yearly]);
+    expect(r.reminders.length).toBeLessThanOrEqual(56);
+    for (const p of [...weekly, yearly]) expect(reachOutFor(p, r)).toBeDefined();
+  });
+
   it('never asks the OS to arm more than the budget, however many people', () => {
     const people = Array.from({ length: 80 }, (_, i) =>
       person(`P${i}`, {

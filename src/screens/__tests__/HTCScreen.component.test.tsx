@@ -106,7 +106,7 @@ describe('HTCScreen', () => {
     const user = userEvent.setup({ delay: 0 });
     await renderHTC();
 
-    await user.press(screen.getByRole('button', { name: 'Start a conversation' }));
+    await user.press(screen.getByRole('button', { name: 'Plan a conversation' }));
     // The + asks who it's with first — nothing is created until that's answered.
     expect(screen.getByRole('header', { name: 'Who is this with?' })).toBeTruthy();
     expect(useConversationsStore.getState().conversations).toHaveLength(0);
