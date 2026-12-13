@@ -43,7 +43,7 @@ describe('MoreFromJA', () => {
     await render(<MoreFromJA excludeSlug="tend" />);
     await user.press(screen.getByRole('button', { name: `${app.name} — ${app.blurb}` }));
 
-    expect(openURL).toHaveBeenCalledWith(installUrl(app));
+    expect(openURL).toHaveBeenCalledWith(installUrl(app, 'tend'));
   });
 
   it('never lists the host app back to itself', async () => {
