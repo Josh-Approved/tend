@@ -92,6 +92,6 @@ appId: com.joshapproved.tend
     text: ".*I snapped at her on the phone last weekend.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "What kind of conversation is this?" }
+    visible: { text: "What kind of conversation is this.*" }
     timeout: 15000
 - takeScreenshot: qa/captures/${STORE}/conversation

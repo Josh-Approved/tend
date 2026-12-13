@@ -56,7 +56,7 @@ appId: com.joshapproved.tend
     text: "Plan a conversation|Start a conversation"
     retryTapIfNoChange: true
 - extendedWaitUntil:
-    visible: { text: "What kind of conversation is this?" }
+    visible: { text: "What kind of conversation is this.*" }
     timeout: 15000
 - tapOn:
     text: "Back"
