@@ -224,7 +224,7 @@ function makeStyles(c: Colors) {
       borderRadius: radius.md,
       backgroundColor: c.bgSubtle,
     },
-    searchInput: { flex: 1, ...ty.base, fontFamily: fontFamily.sans, color: c.fg, paddingVertical: space.s2 },
+    searchInput: { flex: 1, ...ty.base, lineHeight: undefined, fontFamily: fontFamily.sans, color: c.fg, paddingVertical: space.s2 },
     searchClear: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
     row: {
       flexDirection: 'row',

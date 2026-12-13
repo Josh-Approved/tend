@@ -102,6 +102,7 @@ function makeStyles(c: Colors) {
       backgroundColor: c.bgSubtle,
       textAlign: 'center',
       ...ty.md,
+      lineHeight: undefined, // the font's own leading; a set one sinks the text
       fontFamily: fontFamily.sansSemibold,
       color: c.fg,
     },

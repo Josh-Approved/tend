@@ -27,6 +27,7 @@ export function makeEditStyles(c: Colors) {
       borderRadius: radius.md,
       backgroundColor: c.bgSubtle,
       ...ty.base,
+      lineHeight: undefined, // the font's own leading; a set one sinks the text
       fontFamily: fontFamily.sans,
       color: c.fg,
     },
