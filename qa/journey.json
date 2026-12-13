@@ -1,59 +1,45 @@
 {
-  "$comment": "Tend screenshot traversal + Tier-2 outcome assertions. Generates qa/flows/mobile.yaml (scripts/qa/compile-flow.mjs); never hand-edit the yaml. Anchors live in qa/selectors.json and target the seeded people (src/qa/fixtures.ts). The reach-out assertion pins the core action: logging contact flips the seeded person's status to 'Reached out today' (assertNot -> assert). Extended 2026-07-11: the cadence drill-down spoke is pinned with an outcome assertion (row Weekly \u2192 sheet \u2192 Monthly).",
+  "$comment": "Tend screenshot traversal + Tier-2 outcome assertions. Generates qa/flows/mobile.yaml (scripts/qa/compile-flow.mjs); never hand-edit the yaml. Anchors live in qa/selectors.json and target the seeded people (src/qa/fixtures.ts). The reach-out assertion pins the core action: logging contact flips the seeded person's status to 'Reached out today' (assertNot -> assert). Extended 2026-12-12 for the 8-shot store set: the custom schedule, the birthday's own reminder and a planned conversation are each opened and shot, and each is a place Josh's dogfooding pass found something broken. Rows below the fold are scrolled to first, because the large-text shot runs this same journey. Extended 2026-07-11: the cadence drill-down spoke is pinned with an outcome assertion (row Weekly \u2192 sheet \u2192 Monthly).",
   "appId": "com.joshapproved.tend",
   "clearState": true,
   "diagnosticLaunchShot": true,
   "settleMs": 8000,
   "steps": [
-    {
-      "waitFor": "@home-title",
-      "timeout": 30000
-    },
-    {
-      "waitFor": "@seeded-person",
-      "timeout": 15000
-    },
-    {
-      "screenshot": "home"
-    },
-    {
-      "tap": "@seeded-person"
-    },
-    {
-      "waitFor": "@reached-out-btn",
-      "timeout": 10000
-    },
-    {
-      "screenshot": "person"
-    },
-    {
-      "assertNot": "@reached-out-confirm"
-    },
-    {
-      "tap": "@reached-out-btn"
-    },
-    {
-      "assert": "@reached-out-confirm"
-    },
-    {
-      "tap": "@cadence-row"
-    },
-    {
-      "waitFor": "@cadence-sheet-title",
-      "timeout": 10000
-    },
-    {
-      "screenshot": "person-cadence"
-    },
-    {
-      "tap": "@cadence-monthly"
-    },
-    {
-      "assertNot": "@cadence-sheet-title"
-    },
-    {
-      "assert": "@cadence-row-monthly"
-    }
+    {"waitFor": "@home-title", "timeout": 30000},
+    {"waitFor": "@seeded-person", "timeout": 15000},
+    {"screenshot": "home"},
+    {"tap": "@seeded-person"},
+    {"waitFor": "@reached-out-btn", "timeout": 10000},
+    {"screenshot": "person"},
+    {"assertNot": "@reached-out-confirm"},
+    {"tap": "@reached-out-btn"},
+    {"assert": "@reached-out-confirm"},
+    {"scrollUntilVisible": "@cadence-row"},
+    {"tap": "@cadence-row"},
+    {"waitFor": "@cadence-sheet-title", "timeout": 30000},
+    {"tap": "@cadence-custom"},
+    {"waitFor": "@cadence-sunday", "timeout": 30000},
+    {"assertNot": "@cadence-every-sunday"},
+    {"tap": "@cadence-sunday"},
+    {"assert": "@cadence-every-sunday"},
+    {"screenshot": "cadence-custom"},
+    {"tap": "@cadence-monthly"},
+    {"assertNot": "@cadence-sheet-title"},
+    {"assert": "@cadence-row-monthly"},
+    {"scrollUntilVisible": "@dates-row"},
+    {"tap": "@dates-row"},
+    {"waitFor": "@birthday-entry", "timeout": 30000},
+    {"tap": "@birthday-entry"},
+    {"waitFor": "@date-first-reminder", "timeout": 30000},
+    {"screenshot": "date-reminder"},
+    {"tap": "@back"},
+    {"waitFor": "@birthday-entry", "timeout": 30000},
+    {"tap": "@back"},
+    {"assertNot": "@birthday-entry"},
+    {"scrollUntilVisible": "@seeded-conversation"},
+    {"tap": "@seeded-conversation"},
+    {"waitFor": "@conversation-flavor-label", "timeout": 15000},
+    {"screenshot": "conversation"}
   ],
   "survival": {
     "$comment": "T4 chaos net \u2014 state-survival subflow (compiles to qa/flows/state-survival.yaml; full profile + nightly, NOT per-PR). Core mutating action = log contact ('I reached out'), which persists to disk. Then REAL process death (killApp on Android / stopApp on iOS), then relaunch keeping state. Because a contacted person leaves Today's 'Reach out' list, the post-kill re-navigation goes through the People tab. Intent oracle: the seeded person still reads 'Reached out today' after the kill \u2014 the log survived the crash. EVERY list row and mid-form control here is now reached with scrollUntilVisible FIRST, on BOTH passes (2026-09-10, defect tend-20260719-1). PersonDetail is a long scrolling form: 'I reached out' sits five controls down it (name field, log heading, kind chips, note field) and 'Reached out today' sits below the button again, and the seeded person is a list row on Today and again in the People directory. A bare waitFor/assert on any of them reads an off-screen element as missing and fails BEFORE the app is ever killed \u2014 a harness bug that reports as lost state. The rule, broader than 'assert needs a scroll': no waitFor and no assert may name an anchor a later step has to scroll to. Proven twice already \u2014 packing-list (52e1178) and tally (2077b22).",
@@ -133,7 +119,7 @@
     ]
   },
   "upgrade": {
-    "$comment": "T5 upgrade harness — cross-version subflow (compiles to qa/flows/upgrade-write.yaml + upgrade-assert.yaml; run by scripts/qa/upgrade-test.mjs against qa/released/<platform>, full profile + nightly, NOT per-PR). The bug class: install a HEAD build over months-old data and silently lose it. 'write' runs on the LAST-RELEASED binary (installed fresh, so its QA seed fires), the harness installs HEAD OVER it (never uninstall), and 'assert' proves the data is still there. Neither flow may clear state — persistence across the install is the whole point (upgradeJourneys forces clearState:false). THE ONE THING TO KNOW ABOUT THIS APP: the people fixtures are IN MEMORY ONLY. src/store/people.ts:89 seeds with `if (QA_MODE && loaded.length === 0)` and never writes the fixtures back, so once the write flow puts ANY person on disk the seed stops firing and the other four fixture people are gone on the next boot — asserting a raw, never-persisted fixture person after the upgrade would fail 100% of the time and prove nothing about migration. So the write flow FIRST makes a seeded person genuinely durable: it logs a catch-up on Mom ('I reached out'), which runs logContact -> mutate -> savePerson and lands that fixture row in the SQLite `people` table exactly as a released build wrote it — the same gesture the T4 chaos flow already certified on device. THEN it writes two things the seed does not contain: (a) a cadence of Monthly on Mom (the seed says Weekly), a post-seed FIELD VALUE that only a real write could have produced, and (b) a brand-new conversation created from her detail screen, an INSERT into the `conversations` table with no fixture counterpart. It also dismisses the first-visit HTC intro, which writes htc.introSeen into `app_settings`. That single pass leaves durable state in THREE tables — people, conversations, app_settings (kv) — and the assert flow re-reads all three on HEAD. THE LOAD-BEARING ORACLE IS THE TRIPWIRE, NOT THE POSITIVE ASSERTS: because this app re-seeds when a table reads empty, a wiped store looks superficially healthy, so `assert @seeded-person` (Mom) would go GREEN on total data loss. The assert flow therefore also asserts that Marcus — a fixture person the write flow deliberately never persists — is ABSENT. Wrong reading if HEAD lost the `people` table: the seed re-fires, all five fixtures return, Marcus is on screen, and Mom reads 'Last reached out 12d ago' / 'Reach-out reminder: Weekly' instead of 'Reached out today' / 'Monthly'. The same trap applies to conversations: the conversations seed DOES write itself to disk on hydrate (src/store/conversations.ts:71), so @seeded-conversation is a genuine released-build-written row — but a wiped `conversations` table would re-seed it and relink it to the surviving Mom, so it is only a corroborator. The row that cannot come back from a re-seed is the created-after-seed one (@new-conversation, 'Something to share'), and that is the real oracle for that table. Deliberately NOT asserted: the four other fixture people and the Me manual. The fixture people are correctly absent after the write flow (see above) and are covered by the Marcus tripwire instead of a per-person list. The Me manual is persisted by the released build (src/store/me.ts:38 seeds and saves) and would be a fourth table's worth of proof, but every field on that screen is a TextInput carrying an explicit accessibilityLabel of its PROMPT, which on iOS hides the stored value from the a11y tree — an assertion there would be reading the label, not the data, i.e. a green that proves nothing. app_settings is proven through the HTC intro flag instead, which is a real read of the same kv table. Also NOT authored: an `upgrade.pressure` oracle — that regime is Android-only and needs a real device to author honestly (home-maintenance declined it for the same reason). TWO NAVIGATION FACTS THIS SCRIPT IS BUILT AROUND, both learned by reading the screens rather than by watching them fail: (1) a contacted person leaves Today's 'Reach out' list, so BOTH flows reach Mom through the People tab, exactly as the T4 survival flow's comment records — and going through the directory is also what puts the Marcus tripwire on screen for free; (2) PersonDetail is not unmounted while ConversationDetail is pushed over it, so coming back leaves the scroll where it was, several screens down. Rather than guess at that scroll position, the write flow backs all the way out to the directory and re-enters Mom fresh (scroll reset to the top) before asserting the created conversation — so the write flow's second pass over the hub is the SAME navigation the assert flow performs on HEAD, and the created row is additionally proven to survive a full screen remount within the released build itself. Both flows then reach the conversations section with a single downward scroll to @seeded-conversation and assert @new-conversation without a second scroll: openConversations sorts newest-first (src/data/conversation.ts), so the created row always renders immediately ABOVE the seeded one and is on screen once the seeded one is. Timing caveat: 'Reached out today' is derived from lastContactedAt being the same calendar day, so a run that straddles local midnight between the write and assert halves would read 'Last reached out 1d ago' and go red for a non-migration reason; the harness runs both halves minutes apart, and the T4 survival flow already carries the same assumption. NOTHING HERE IS DEVICE-CERTIFIED YET: the log-contact and cadence-drilldown gestures come straight from the certified main journey and survival flow, but the conversation-create, the back navigations and the HTC-intro handling have never been run on a simulator or emulator — qa/baseline.json deliberately does NOT set \"upgrade/enforce\", so this SKIPs until a device run proves both halves.",
+    "$comment": "T5 upgrade harness — cross-version subflow (compiles to qa/flows/upgrade-write.yaml + upgrade-assert.yaml; run by scripts/qa/upgrade-test.mjs against qa/released/<platform>, full profile + nightly, NOT per-PR). The bug class: install a HEAD build over months-old data and silently lose it. 'write' runs on the LAST-RELEASED binary (installed fresh, so its QA seed fires), the harness installs HEAD OVER it (never uninstall), and 'assert' proves the data is still there. Neither flow may clear state — persistence across the install is the whole point (upgradeJourneys forces clearState:false). THE ONE THING TO KNOW ABOUT THIS APP: the people fixtures are IN MEMORY ONLY. src/store/people.ts:89 seeds with `if (QA_MODE && loaded.length === 0)` and never writes the fixtures back, so once the write flow puts ANY person on disk the seed stops firing and the other four fixture people are gone on the next boot — asserting a raw, never-persisted fixture person after the upgrade would fail 100% of the time and prove nothing about migration. So the write flow FIRST makes a seeded person genuinely durable: it logs a catch-up on Mom ('I reached out'), which runs logContact -> mutate -> savePerson and lands that fixture row in the SQLite `people` table exactly as a released build wrote it — the same gesture the T4 chaos flow already certified on device. THEN it writes two things the seed does not contain: (a) a cadence of Monthly on Mom (the seed says Weekly), a post-seed FIELD VALUE that only a real write could have produced, and (b) a brand-new conversation created from her detail screen, an INSERT into the `conversations` table with no fixture counterpart. It also dismisses the first-visit HTC intro, which writes htc.introSeen into `app_settings`. That single pass leaves durable state in THREE tables — people, conversations, app_settings (kv) — and the assert flow re-reads all three on HEAD. THE LOAD-BEARING ORACLE IS THE TRIPWIRE, NOT THE POSITIVE ASSERTS: because this app re-seeds when a table reads empty, a wiped store looks superficially healthy, so `assert @seeded-person` (Mom) would go GREEN on total data loss. The assert flow therefore also asserts that Marcus — a fixture person the write flow deliberately never persists — is ABSENT. Wrong reading if HEAD lost the `people` table: the seed re-fires, all five fixtures return, Marcus is on screen, and Mom reads 'Last reached out 12d ago' / 'Reach-out reminder: Weekly' instead of 'Reached out today' / 'Monthly'. The same trap applies to conversations: the conversations seed DOES write itself to disk on hydrate (src/store/conversations.ts:71), so @seeded-conversation is a genuine released-build-written row — but a wiped `conversations` table would re-seed it and relink it to the surviving Mom, so it is only a corroborator. The row that cannot come back from a re-seed is the created-after-seed one (@new-conversation, 'Something to share'), and that is the real oracle for that table. Deliberately NOT asserted: the four other fixture people and the Me manual. The fixture people are correctly absent after the write flow (see above) and are covered by the Marcus tripwire instead of a per-person list. The Me manual is persisted by the released build (src/store/me.ts:38 seeds and saves) and would be a fourth table's worth of proof, but every field on that screen is a TextInput carrying an explicit accessibilityLabel of its PROMPT, which on iOS hides the stored value from the a11y tree — an assertion there would be reading the label, not the data, i.e. a green that proves nothing. app_settings is proven through the HTC intro flag instead, which is a real read of the same kv table. Also NOT authored: an `upgrade.pressure` oracle — that regime is Android-only and needs a real device to author honestly (home-maintenance declined it for the same reason). TWO NAVIGATION FACTS THIS SCRIPT IS BUILT AROUND, both learned by reading the screens rather than by watching them fail: (1) a contacted person leaves Today's 'Reach out' list, so BOTH flows reach Mom through the People tab, exactly as the T4 survival flow's comment records — and going through the directory is also what puts the Marcus tripwire on screen for free; (2) PersonDetail is not unmounted while ConversationDetail is pushed over it, so coming back leaves the scroll where it was, several screens down. Rather than guess at that scroll position, the write flow backs all the way out to the directory and re-enters Mom fresh (scroll reset to the top) before asserting the created conversation — so the write flow's second pass over the hub is the SAME navigation the assert flow performs on HEAD, and the created row is additionally proven to survive a full screen remount within the released build itself. Both flows then reach the conversations section with a single downward scroll to @seeded-conversation and assert @new-conversation without a second scroll: openConversations sorts newest-first (src/data/conversation.ts), so the created row always renders immediately ABOVE the seeded one and is on screen once the seeded one is. Timing caveat: 'Reached out today' is derived from lastContactedAt being the same calendar day, so a run that straddles local midnight between the write and assert halves would read 'Last reached out 1d ago' and go red for a non-migration reason; the harness runs both halves minutes apart, and the T4 survival flow already carries the same assumption. DEVICE-CERTIFIED 2026-12-13 on both platforms: the 1.0.4 builds from 2026-11-01, updated in place to a 1.0.5 build, kept every row (iPhone 17 Pro Max simulator, API 36 emulator). qa/baseline.json still does not enforce it: the released builds live on one Mac, so an unattended run elsewhere would have nothing to update from.",
     "write": {
       "steps": [
         { "waitFor": "@home-title", "timeout": 30000 },
@@ -151,7 +137,7 @@
         { "assert": "@reached-out-confirm" },
 
         { "tap": "@cadence-row" },
-        { "waitFor": "@cadence-sheet-title", "timeout": 10000 },
+        { "waitFor": "@cadence-sheet-title", "timeout": 30000 },
         { "tap": "@cadence-monthly" },
         { "assertNot": "@cadence-sheet-title" },
         { "assert": "@cadence-row-monthly" },

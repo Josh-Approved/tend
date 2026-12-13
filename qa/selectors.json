@@ -33,6 +33,30 @@
       "text": "Monthly",
       "note": "the Monthly option in the cadence sheet (i18n person.cadenceMonthly); single-select, returns immediately"
     },
+    "cadence-custom": {
+      "text": "Custom",
+      "note": "the Custom chip in the cadence sheet (i18n edit.custom); opens the schedule builder in place"
+    },
+    "cadence-sunday": {
+      "text": "Sun",
+      "note": "the Sunday chip in the custom schedule (short weekday name)"
+    },
+    "cadence-every-sunday": {
+      "text": "Every week · Sun",
+      "note": "the spelled-out preview once Sunday is picked \u2014 the Tier-2 proof the custom schedule took the tap"
+    },
+    "dates-row": {
+      "text": "Important dates: .*",
+      "note": "the dates DrilldownRow on PersonDetail \u2014 `label: value`"
+    },
+    "birthday-entry": {
+      "text": ".*May 2 .*Reminder: .*",
+      "note": "Mom's saved birthday in the dates sheet; its a11y label is the date plus what reminder it has. Tapping it opens the editor."
+    },
+    "date-first-reminder": {
+      "text": "First reminder",
+      "note": "header inside the date editor (i18n dateTiming.first), shown because the fixture birthday has its own timing"
+    },
     "cadence-row-monthly": {
       "text": ".*Reach-out reminder: Monthly.*",
       "note": "the hub row after the pick \u2014 the Tier-2 outcome proof the spoke wrote through"
@@ -42,8 +66,8 @@
       "note": "ScreenHeader back button (i18n common.back) \u2014 the only back affordance on PersonDetail / ConversationDetail"
     },
     "htc-tab": {
-      "text": "HTC",
-      "note": "the Have-the-Conversation bottom-tab (i18n nav.htc). Deliberately the short label, not the screen title 'Have the Conversation', so the anchor can never collide with the screen it opens."
+      "text": "HTC.*",
+      "note": "the Have-the-Conversation bottom-tab (i18n nav.htc). Deliberately the short label, not the screen title 'Have the Conversation', so the anchor can never collide with the screen it opens. Wrapped in .* for the same reason as people-tab: iOS merges it into 'HTC, tab, 3 of 4'."
     },
     "fixture-only-person": {
       "text": "Marcus.*",
@@ -62,8 +86,8 @@
       "note": "i18n htc.add \u2014 both the button at the bottom of a person's detail screen (creates + persists a conversation immediately, then opens it) and the FAB on the HTC tab. Used as a tap target on PersonDetail and as a liveness assert on the HTC tab (the first-run intro is a full-screen modal, so the FAB is not visible behind it)."
     },
     "conversation-flavor-label": {
-      "text": "What kind of conversation is this?",
-      "note": "ConversationDetail's flavor section header (i18n htc.flavorLabel) \u2014 the arrival anchor proving the newly created conversation opened. Unique to that screen and high enough on it to be above the fold on the smallest device."
+      "text": "What kind of conversation is this.*",
+      "note": "ConversationDetail's flavor section header (i18n htc.flavorLabel) \u2014 the arrival anchor proving the newly created conversation opened. Unique to that screen and high enough on it to be above the fold on the smallest device. Ends in .* on purpose: iOS reports the heading in its uppercase form, so only the case-insensitive regex can match it, and there a bare ? means 'the s is optional', not a question mark."
     },
     "htc-intro-dismiss": {
       "text": "Got it",

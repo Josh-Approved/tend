@@ -41,6 +41,8 @@ describe('dueAfter', () => {
     expect(due(at(2026, 6, 12), { every: 6, unit: 'month' })).toBe('2026-12-12');
     expect(due(at(2027, 1, 31), { every: 1, unit: 'month' })).toBe('2027-2-28');
     expect(due(at(2028, 2, 29), { every: 1, unit: 'year' })).toBe('2029-2-28');
+    // Across a leap day, a year is 366 days: counting 365 would drift to the 11th.
+    expect(due(at(2027, 6, 12), { every: 1, unit: 'year' })).toBe('2028-6-12');
   });
 
   it('every Sunday means the next Sunday after you were last in touch', () => {
@@ -64,6 +66,7 @@ describe('dueAfter', () => {
   it('a set day of the month is this month if it is still ahead, else the next', () => {
     const rule: CadenceRule = { every: 1, unit: 'month', monthDay: 15 };
     expect(due(at(2026, 12, 9), rule)).toBe('2026-12-15');
+    expect(due(at(2026, 12, 14), rule)).toBe('2026-12-15'); // tomorrow counts
     expect(due(at(2026, 12, 15), rule)).toBe('2027-1-15');
     expect(due(at(2026, 12, 20), rule)).toBe('2027-1-15');
     expect(due(at(2027, 1, 31), { every: 1, unit: 'month', monthDay: 31 })).toBe('2027-2-28');
@@ -86,6 +89,15 @@ describe('upcomingAfterDue — a repeat keeps arriving when nothing is logged', 
       '2026-12-17',
       '2026-12-28',
       '2026-12-31',
+    ]);
+  });
+
+  it('picked days that start midweek stay on those days', () => {
+    const tue = at(2026, 12, 15, 12);
+    expect(after(tue, tue, 3, { every: 1, unit: 'week', weekdays: [5, 2] })).toEqual([
+      '2026-12-18',
+      '2026-12-22',
+      '2026-12-25',
     ]);
   });
 
@@ -121,6 +133,14 @@ describe('toCadence', () => {
     expect(toCadence({ every: 1, unit: 'week' })).toEqual({ days: 7 });
     expect(toCadence({ every: 3, unit: 'month' })).toEqual({ days: 90 });
   });
+  it('"every 5 weeks" is nobody’s preset, so it keeps saying 5 weeks', () => {
+    const rule: CadenceRule = { every: 5, unit: 'week' };
+    expect(toCadence(rule)).toEqual({ days: 35, rule });
+  });
+  it('a set day of the month is not the Monthly preset', () => {
+    const rule: CadenceRule = { every: 1, unit: 'month', monthDay: 15 };
+    expect(toCadence(rule)).toEqual({ days: 30, rule });
+  });
   it('pinning a day keeps the rule', () => {
     const rule: CadenceRule = { every: 1, unit: 'week', weekdays: [0] };
     expect(toCadence(rule)).toEqual({ days: 7, rule });
@@ -137,5 +157,15 @@ describe('cleanRule', () => {
     expect(cleanRule({ every: 2, unit: 'month', weekdays: [1], monthDay: 15 })).toEqual({ every: 2, unit: 'month', monthDay: 15 });
     expect(cleanRule({ every: 1, unit: 'week', weekdays: [9, 3, 3, 'x', 0] })).toEqual({ every: 1, unit: 'week', weekdays: [0, 3] });
     expect(cleanRule({ every: 1, unit: 'month', monthDay: 40 })).toEqual({ every: 1, unit: 'month' });
+    expect(cleanRule({ every: 1, unit: 'month', monthDay: 0 })).toEqual({ every: 1, unit: 'month' });
+    expect(cleanRule({ every: 1, unit: 'week', weekdays: [-1, 1.5] })).toEqual({ every: 1, unit: 'week' });
+    expect(cleanRule({ every: 1, unit: 'week', monthDay: 3 })).toEqual({ every: 1, unit: 'week' });
+  });
+  it('keeps both ends of every range, and refuses text and endless numbers', () => {
+    expect(cleanRule({ every: 1, unit: 'month', monthDay: 1 })?.monthDay).toBe(1);
+    expect(cleanRule({ every: 1, unit: 'month', monthDay: 31 })?.monthDay).toBe(31);
+    expect(cleanRule({ every: 1, unit: 'week', weekdays: [6, 0] })?.weekdays).toEqual([0, 6]);
+    expect(cleanRule({ every: '2', unit: 'week' })).toBeNull();
+    expect(cleanRule({ every: Infinity, unit: 'week' })).toBeNull();
   });
 });

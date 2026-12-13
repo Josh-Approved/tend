@@ -11,7 +11,7 @@ export function makeStyles(c: Colors) {
     // Generous bottom padding so the last fields clear the keyboard on both OSes
     // (and so the floating Save button never sits over the final input).
     content: { ...boundedContent, paddingHorizontal: space.s5, paddingBottom: 120 },
-    nameInput: { ...ty.md, fontFamily: fontFamily.sansSemibold, color: c.fg, paddingVertical: space.s4 },
+    nameInput: { ...ty.md, lineHeight: undefined, fontFamily: fontFamily.sansSemibold, color: c.fg, paddingVertical: space.s4 },
     // The action group ("log a catch-up") — a subtle card that separates the one
     // thing you DO here from the information about the person below it.
     actionCard: {

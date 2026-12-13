@@ -4,9 +4,9 @@ A calm, private way to keep up with the people you care about. No paywall, no ad
 
 ## What it is
 
-Add the people in your life and the Today tab shows only what needs you now: who you're overdue to reach out to, and any birthdays or important dates coming up. No streaks, no guilt trip, just who's due. Set a cadence for anyone you want a nudge about (weekly, every two weeks, monthly, quarterly, or none), and a reminder fires locally when it's time. It only asks for notification permission the first time you actually set a cadence or save a date, never before.
+Add the people in your life and the Today tab shows only what needs you now: who you're overdue to reach out to, and any birthdays or important dates coming up. No streaks, no guilt trip, just who's due. Set a rhythm for anyone you want a nudge about: weekly, every five weeks, every Sunday, the 15th of the month, or none. A reminder arrives on your phone when it's time, and birthdays can remind you ahead of time and again on the day. It only asks for notification permission the first time you actually set a rhythm or save a date, never before.
 
-Each person gets their own page: notes, how you met, important dates, what they like, and an optional personality read (Enneagram type or attachment style) with plain guidance on how to show up for them. Log your catch-ups as you have them: a call, a text, in person, or something else, with a note if you want one.
+Each person gets their own page: notes, how you met, important dates, what they like, and an optional personality read (Enneagram type or attachment style) with plain guidance on how to show up for them. Log your catch-ups as you have them: a call, a text, in person, or something else, with a note if you want one. Anything you save can be changed or deleted later.
 
 Have the Conversation is a quiet space to prepare for a hard, honest talk before you have it: an apology, a hurt, something you've been holding back. Me is a short manual about yourself, in your own words (how you communicate, handle conflict, want support), that you can share with someone who loves you when you're ready.
 
@@ -18,7 +18,9 @@ Anyone who wants to be a better friend, partner, or family member and could use 
 
 ## How to get it
 
-Not on the App Store or Google Play yet. Run it locally, see below.
+On the [App Store](https://apps.apple.com/us/app/id6785106429) and [Google Play](https://play.google.com/store/apps/details?id=com.joshapproved.tend). No paywall, no account, nothing to sign up for. One link picks the right store for your phone: [joshapproved.com/apps/relationships](https://joshapproved.com/apps/relationships).
+
+Or run it locally, see below.
 
 ## Run it locally
 

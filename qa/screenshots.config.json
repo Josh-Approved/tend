@@ -1,26 +1,134 @@
 {
+  "style": "signature",
+  "motif": "dots",
+  "ground": "#9B5D57",
+  "_note": "Slot spine v2 (canon 2026-10-17, rolled out here 2026-12-12): 1 hero in light mode, 2-3 the top ASO features (what you remember about a person, which the subtitle sells; birthday reminders, the biggest search term we go after), 4 the Josh Approved card, then the custom schedule, Have the Conversation, an accessibility showcase (capture.mjs --font-scale 1.3 --cell store-<store>-large-text) and the dark shot last (--appearance dark --cell store-<store>-dark). Captions are benefits, 8 words max. Ground is a quiet clay, the marketing version of the app's clay rose: unset, the framer picked the same ochre Workout Timer uses, and canon says no two apps share a ground. Android tablet screenshots are omitted: the app is portrait-locked, so a tablet shot could only upscale the phone layout, and Play shows the phone set to tablet users.",
   "stores": {
     "ios": [
-      { "id": "core", "source": "ios/home.png", "caption": "See who to reach out to today." },
-      { "id": "josh-approved", "kind": "card" },
-      { "id": "person", "source": "ios/person.png", "caption": "Remember what matters about each person." }
+      {
+        "id": "core",
+        "source": "ios/home.png",
+        "caption": "See who to reach out to today."
+      },
+      {
+        "id": "person",
+        "source": "ios/person.png",
+        "caption": "Remember what matters about each person."
+      },
+      {
+        "id": "birthday",
+        "source": "ios/date-reminder.png",
+        "caption": "Birthday reminders, early enough to plan."
+      },
+      {
+        "id": "josh-approved",
+        "kind": "card"
+      },
+      {
+        "id": "rhythm",
+        "source": "ios/cadence-custom.png",
+        "caption": "Set your own rhythm for each person."
+      },
+      {
+        "id": "conversation",
+        "source": "ios/conversation.png",
+        "caption": "Find the words for hard conversations."
+      },
+      {
+        "id": "large-text",
+        "source": "matrix/store-ios-large-text/home.png",
+        "caption": "Readable at any text size."
+      },
+      {
+        "id": "dark",
+        "source": "matrix/store-ios-dark/person.png",
+        "theme": "dark",
+        "caption": "Easy on the eyes after dark."
+      }
     ],
     "ipad": [
-      { "id": "core", "source": "ipad/home.png", "caption": "See who to reach out to today." },
-      { "id": "josh-approved", "kind": "card" },
-      { "id": "person", "source": "ipad/person.png", "caption": "Remember what matters about each person." }
+      {
+        "id": "core",
+        "source": "ipad/home.png",
+        "caption": "See who to reach out to today."
+      },
+      {
+        "id": "person",
+        "source": "ipad/person.png",
+        "caption": "Remember what matters about each person."
+      },
+      {
+        "id": "birthday",
+        "source": "ipad/date-reminder.png",
+        "caption": "Birthday reminders, early enough to plan."
+      },
+      {
+        "id": "josh-approved",
+        "kind": "card"
+      },
+      {
+        "id": "rhythm",
+        "source": "ipad/cadence-custom.png",
+        "caption": "Set your own rhythm for each person."
+      },
+      {
+        "id": "conversation",
+        "source": "ipad/conversation.png",
+        "caption": "Find the words for hard conversations."
+      },
+      {
+        "id": "large-text",
+        "source": "matrix/store-ipad-large-text/home.png",
+        "caption": "Readable at any text size."
+      },
+      {
+        "id": "dark",
+        "source": "matrix/store-ipad-dark/person.png",
+        "theme": "dark",
+        "caption": "Easy on the eyes after dark."
+      }
     ],
     "android": [
-      { "id": "core", "source": "android/home.png", "caption": "See who to reach out to today." },
-      { "id": "josh-approved", "kind": "card" },
-      { "id": "person", "source": "android/person.png", "caption": "Remember what matters about each person." }
-    ],
-    "androidTablet": [
-      { "id": "core", "source": "androidTablet/home.png", "caption": "See who to reach out to today." },
-      { "id": "josh-approved", "kind": "card" },
-      { "id": "person", "source": "androidTablet/person.png", "caption": "Remember what matters about each person." }
+      {
+        "id": "core",
+        "source": "android/home.png",
+        "caption": "See who to reach out to today."
+      },
+      {
+        "id": "person",
+        "source": "android/person.png",
+        "caption": "Remember what matters about each person."
+      },
+      {
+        "id": "birthday",
+        "source": "android/date-reminder.png",
+        "caption": "Birthday reminders, early enough to plan."
+      },
+      {
+        "id": "josh-approved",
+        "kind": "card"
+      },
+      {
+        "id": "rhythm",
+        "source": "android/cadence-custom.png",
+        "caption": "Set your own rhythm for each person."
+      },
+      {
+        "id": "conversation",
+        "source": "android/conversation.png",
+        "caption": "Find the words for hard conversations."
+      },
+      {
+        "id": "large-text",
+        "source": "matrix/store-android-large-text/home.png",
+        "caption": "Readable at any text size."
+      },
+      {
+        "id": "dark",
+        "source": "matrix/store-android-dark/person.png",
+        "theme": "dark",
+        "caption": "Easy on the eyes after dark."
+      }
     ]
-  },
-  "style": "signature",
-  "motif": "dots"
+  }
 }

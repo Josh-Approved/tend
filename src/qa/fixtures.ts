@@ -24,6 +24,7 @@ import { type MeProfile } from '../data/me';
 export function qaPeople(): Person[] {
   const now = Date.now();
   const soon = new Date(now + 9 * DAY_MS); // a birthday ~9 days out → shows in "Coming up"
+  const later = new Date(now + 12 * DAY_MS); // a second one, still inside Today's two-week window
 
   function make(
     name: string,
@@ -55,7 +56,8 @@ export function qaPeople(): Person[] {
       12,
       'She raised me — but you knew that one.',
       'Loves a long phone call. Ask about her garden — first tomatoes this year.',
-      [makeImportantDate('Birthday', 5, 2)],
+      // Its own timing, so the date editor opens with the first / again choices showing.
+      [{ ...makeImportantDate('Birthday', 5, 2), reminder: { leadDays: 14, repeatDays: 0 } }],
       [makePreference('like', 'Long phone calls'), makePreference('dislike', 'Texting'), makePreference('gift', 'Audiobooks')],
       [
         makeInteraction('call', 'Caught up about the garden', now - 12 * DAY_MS),
@@ -83,11 +85,11 @@ export function qaPeople(): Person[] {
       8,
       '',
       'Talk fishing. New puppy named Scout.',
-      [makeImportantDate('Anniversary', 6, 14)],
+      [makeImportantDate('Anniversary', later.getMonth() + 1, later.getDate())],
       [],
       [makeInteraction('call', undefined, now - 8 * DAY_MS)]
     ),
-    make('Marcus', 90, 80, 'College — the other roommate.', 'Training for a trail marathon.', [], [
+    make('Marcus', 90, 92, 'College — the other roommate.', 'Training for a trail marathon.', [], [
       makePreference('gift', 'Trail running socks'),
     ], []),
     make('Priya', null, 4, 'Met at the design conference.', 'Follow up about the book she recommended.', [], [], []),
