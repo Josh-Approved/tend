@@ -8,6 +8,7 @@ import {
   approxDays,
   cleanRule,
   dueAfter,
+  nextReminderAt,
   toCadence,
   upcomingAfterDue,
   type CadenceRule,
@@ -94,6 +95,24 @@ describe('upcomingAfterDue — a repeat keeps arriving when nothing is logged', 
     expect(days).toHaveLength(2);
     expect(days[0]).toBeGreaterThan(now);
     expect(days[0] - now).toBeLessThanOrEqual(7 * 24 * 60 * 60 * 1000);
+  });
+});
+
+describe('nextReminderAt — what the picker promises', () => {
+  const sundays: CadenceRule = { every: 1, unit: 'week', weekdays: [0] };
+  const next = (base: number, now: number, hour: number) => new Date(nextReminderAt(base, now, hour, 7, sundays));
+
+  it('is always a day the schedule allows, even when long overdue', () => {
+    const sat = at(2026, 12, 12, 18); // a Saturday evening
+    expect(next(at(2026, 7, 10), sat, 9)).toEqual(new Date(2026, 11, 13, 9));
+  });
+
+  it('is never in the past: a Sunday morning reminder already gone means next Sunday', () => {
+    expect(next(at(2026, 7, 10), at(2026, 12, 13, 10), 9)).toEqual(new Date(2026, 11, 20, 9));
+  });
+
+  it('still counts today when its hour is to come', () => {
+    expect(next(at(2026, 7, 10), at(2026, 12, 13, 14), 18)).toEqual(new Date(2026, 11, 13, 18));
   });
 });
 

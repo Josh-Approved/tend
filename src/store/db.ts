@@ -32,6 +32,7 @@ async function ensureTable(): Promise<void> {
         name            TEXT NOT NULL,
         cadenceDays     INTEGER,
         cadenceRule     TEXT,
+        cadenceSince    INTEGER,
         lastContactedAt INTEGER,
         notes           TEXT NOT NULL,
         howWeMet        TEXT,
@@ -44,12 +45,13 @@ async function ensureTable(): Promise<void> {
       );
     `);
     // Migrate installs created before howWeMet / interactions / personalityTypes /
-    // cadenceRule existed.
+    // cadenceRule / cadenceSince existed.
     for (const stmt of [
       `ALTER TABLE people ADD COLUMN howWeMet TEXT`,
       `ALTER TABLE people ADD COLUMN interactions TEXT NOT NULL DEFAULT '[]'`,
       `ALTER TABLE people ADD COLUMN personalityTypes TEXT NOT NULL DEFAULT '[]'`,
       `ALTER TABLE people ADD COLUMN cadenceRule TEXT`,
+      `ALTER TABLE people ADD COLUMN cadenceSince INTEGER`,
     ]) {
       try {
         await db.execAsync(stmt);
@@ -69,6 +71,7 @@ interface PersonRow {
   name: string;
   cadenceDays: number | null;
   cadenceRule: string | null;
+  cadenceSince: number | null;
   lastContactedAt: number | null;
   notes: string;
   howWeMet: string | null;
@@ -87,6 +90,7 @@ function rowToPerson(row: PersonRow): Person {
     name: row.name,
     cadenceDays: row.cadenceDays ?? null,
     ...(rule ? { cadenceRule: rule } : {}),
+    ...(row.cadenceSince != null ? { cadenceSince: row.cadenceSince } : {}),
     lastContactedAt: row.lastContactedAt ?? null,
     notes: row.notes,
     howWeMet: row.howWeMet ?? undefined,
@@ -111,13 +115,14 @@ export async function savePerson(person: Person): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `INSERT OR REPLACE INTO people
-      (id, name, cadenceDays, cadenceRule, lastContactedAt, notes, howWeMet, importantDates, preferences, personalityTypes, interactions, createdAt, updatedAt)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      (id, name, cadenceDays, cadenceRule, cadenceSince, lastContactedAt, notes, howWeMet, importantDates, preferences, personalityTypes, interactions, createdAt, updatedAt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       person.id,
       person.name,
       person.cadenceDays,
       person.cadenceRule ? JSON.stringify(person.cadenceRule) : null,
+      person.cadenceSince ?? null,
       person.lastContactedAt,
       person.notes,
       person.howWeMet ?? null,

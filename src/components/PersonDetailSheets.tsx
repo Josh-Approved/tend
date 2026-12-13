@@ -61,7 +61,7 @@ export function PersonDetailSheets({ person, sheet, interactionId, onClose }: Pr
       <CadenceSheet
         visible={sheet === 'cadence'}
         value={{ days: person.cadenceDays, rule: person.cadenceRule }}
-        since={person.lastContactedAt ?? person.createdAt}
+        since={person.lastContactedAt ?? Date.now()}
         onClose={onClose}
         onPick={({ days, rule }) => setCadence(person.id, days, rule)}
       />

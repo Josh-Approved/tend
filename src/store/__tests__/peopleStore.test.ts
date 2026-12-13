@@ -253,6 +253,15 @@ describe('custom cadence', () => {
     store().setCadence(id, 30);
     expect(store().getPerson(id)!).not.toHaveProperty('cadenceRule');
   });
+
+  it('remembers when the reminder was set, and forgets it when turned off', () => {
+    const id = store().createPerson('Ada');
+    nowValue = 7_000_000_000;
+    store().setCadence(id, 7);
+    expect(store().getPerson(id)!.cadenceSince).toBe(7_000_000_000);
+    store().setCadence(id, null);
+    expect(store().getPerson(id)!).not.toHaveProperty('cadenceSince');
+  });
 });
 
 // ── setNotes / setHowWeMet ───────────────────────────────────────────────────
