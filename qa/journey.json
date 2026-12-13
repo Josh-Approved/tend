@@ -1,59 +1,45 @@
 {
-  "$comment": "Tend screenshot traversal + Tier-2 outcome assertions. Generates qa/flows/mobile.yaml (scripts/qa/compile-flow.mjs); never hand-edit the yaml. Anchors live in qa/selectors.json and target the seeded people (src/qa/fixtures.ts). The reach-out assertion pins the core action: logging contact flips the seeded person's status to 'Reached out today' (assertNot -> assert). Extended 2026-07-11: the cadence drill-down spoke is pinned with an outcome assertion (row Weekly \u2192 sheet \u2192 Monthly).",
+  "$comment": "Tend screenshot traversal + Tier-2 outcome assertions. Generates qa/flows/mobile.yaml (scripts/qa/compile-flow.mjs); never hand-edit the yaml. Anchors live in qa/selectors.json and target the seeded people (src/qa/fixtures.ts). The reach-out assertion pins the core action: logging contact flips the seeded person's status to 'Reached out today' (assertNot -> assert). Extended 2026-12-12 for the 8-shot store set: the custom schedule, the birthday's own reminder and a planned conversation are each opened and shot, and each is a place Josh's dogfooding pass found something broken. Rows below the fold are scrolled to first, because the large-text shot runs this same journey. Extended 2026-07-11: the cadence drill-down spoke is pinned with an outcome assertion (row Weekly \u2192 sheet \u2192 Monthly).",
   "appId": "com.joshapproved.tend",
   "clearState": true,
   "diagnosticLaunchShot": true,
   "settleMs": 8000,
   "steps": [
-    {
-      "waitFor": "@home-title",
-      "timeout": 30000
-    },
-    {
-      "waitFor": "@seeded-person",
-      "timeout": 15000
-    },
-    {
-      "screenshot": "home"
-    },
-    {
-      "tap": "@seeded-person"
-    },
-    {
-      "waitFor": "@reached-out-btn",
-      "timeout": 10000
-    },
-    {
-      "screenshot": "person"
-    },
-    {
-      "assertNot": "@reached-out-confirm"
-    },
-    {
-      "tap": "@reached-out-btn"
-    },
-    {
-      "assert": "@reached-out-confirm"
-    },
-    {
-      "tap": "@cadence-row"
-    },
-    {
-      "waitFor": "@cadence-sheet-title",
-      "timeout": 10000
-    },
-    {
-      "screenshot": "person-cadence"
-    },
-    {
-      "tap": "@cadence-monthly"
-    },
-    {
-      "assertNot": "@cadence-sheet-title"
-    },
-    {
-      "assert": "@cadence-row-monthly"
-    }
+    {"waitFor": "@home-title", "timeout": 30000},
+    {"waitFor": "@seeded-person", "timeout": 15000},
+    {"screenshot": "home"},
+    {"tap": "@seeded-person"},
+    {"waitFor": "@reached-out-btn", "timeout": 10000},
+    {"screenshot": "person"},
+    {"assertNot": "@reached-out-confirm"},
+    {"tap": "@reached-out-btn"},
+    {"assert": "@reached-out-confirm"},
+    {"scrollUntilVisible": "@cadence-row"},
+    {"tap": "@cadence-row"},
+    {"waitFor": "@cadence-sheet-title", "timeout": 10000},
+    {"tap": "@cadence-custom"},
+    {"waitFor": "@cadence-sunday", "timeout": 10000},
+    {"assertNot": "@cadence-every-sunday"},
+    {"tap": "@cadence-sunday"},
+    {"assert": "@cadence-every-sunday"},
+    {"screenshot": "cadence-custom"},
+    {"tap": "@cadence-monthly"},
+    {"assertNot": "@cadence-sheet-title"},
+    {"assert": "@cadence-row-monthly"},
+    {"scrollUntilVisible": "@dates-row"},
+    {"tap": "@dates-row"},
+    {"waitFor": "@birthday-entry", "timeout": 10000},
+    {"tap": "@birthday-entry"},
+    {"waitFor": "@date-first-reminder", "timeout": 10000},
+    {"screenshot": "date-reminder"},
+    {"tap": "@back"},
+    {"waitFor": "@birthday-entry", "timeout": 10000},
+    {"tap": "@back"},
+    {"assertNot": "@birthday-entry"},
+    {"scrollUntilVisible": "@seeded-conversation"},
+    {"tap": "@seeded-conversation"},
+    {"waitFor": "@conversation-flavor-label", "timeout": 15000},
+    {"screenshot": "conversation"}
   ],
   "survival": {
     "$comment": "T4 chaos net \u2014 state-survival subflow (compiles to qa/flows/state-survival.yaml; full profile + nightly, NOT per-PR). Core mutating action = log contact ('I reached out'), which persists to disk. Then REAL process death (killApp on Android / stopApp on iOS), then relaunch keeping state. Because a contacted person leaves Today's 'Reach out' list, the post-kill re-navigation goes through the People tab. Intent oracle: the seeded person still reads 'Reached out today' after the kill \u2014 the log survived the crash. EVERY list row and mid-form control here is now reached with scrollUntilVisible FIRST, on BOTH passes (2026-09-10, defect tend-20260719-1). PersonDetail is a long scrolling form: 'I reached out' sits five controls down it (name field, log heading, kind chips, note field) and 'Reached out today' sits below the button again, and the seeded person is a list row on Today and again in the People directory. A bare waitFor/assert on any of them reads an off-screen element as missing and fails BEFORE the app is ever killed \u2014 a harness bug that reports as lost state. The rule, broader than 'assert needs a scroll': no waitFor and no assert may name an anchor a later step has to scroll to. Proven twice already \u2014 packing-list (52e1178) and tally (2077b22).",

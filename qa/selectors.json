@@ -33,6 +33,30 @@
       "text": "Monthly",
       "note": "the Monthly option in the cadence sheet (i18n person.cadenceMonthly); single-select, returns immediately"
     },
+    "cadence-custom": {
+      "text": "Custom",
+      "note": "the Custom chip in the cadence sheet (i18n edit.custom); opens the schedule builder in place"
+    },
+    "cadence-sunday": {
+      "text": "Sun",
+      "note": "the Sunday chip in the custom schedule (short weekday name)"
+    },
+    "cadence-every-sunday": {
+      "text": "Every week · Sun",
+      "note": "the spelled-out preview once Sunday is picked \u2014 the Tier-2 proof the custom schedule took the tap"
+    },
+    "dates-row": {
+      "text": "Important dates: .*",
+      "note": "the dates DrilldownRow on PersonDetail \u2014 `label: value`"
+    },
+    "birthday-entry": {
+      "text": ".*May 2 .*Reminder: .*",
+      "note": "Mom's saved birthday in the dates sheet; its a11y label is the date plus what reminder it has. Tapping it opens the editor."
+    },
+    "date-first-reminder": {
+      "text": "First reminder",
+      "note": "header inside the date editor (i18n dateTiming.first), shown because the fixture birthday has its own timing"
+    },
     "cadence-row-monthly": {
       "text": ".*Reach-out reminder: Monthly.*",
       "note": "the hub row after the pick \u2014 the Tier-2 outcome proof the spoke wrote through"
