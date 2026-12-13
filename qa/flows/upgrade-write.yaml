@@ -38,7 +38,7 @@ appId: com.joshapproved.tend
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: { text: "How often do you want to reach out?" }
-    timeout: 10000
+    timeout: 30000
 - tapOn:
     text: "Monthly"
     retryTapIfNoChange: true

@@ -18,7 +18,7 @@ Anyone who wants to be a better friend, partner, or family member and could use 
 
 ## How to get it
 
-Free on the [App Store](https://apps.apple.com/us/app/id6785106429) and [Google Play](https://play.google.com/store/apps/details?id=com.joshapproved.tend), no account, nothing to sign up for. One link picks the right store for your phone: [joshapproved.com/apps/relationships](https://joshapproved.com/apps/relationships).
+On the [App Store](https://apps.apple.com/us/app/id6785106429) and [Google Play](https://play.google.com/store/apps/details?id=com.joshapproved.tend). No paywall, no account, nothing to sign up for. One link picks the right store for your phone: [joshapproved.com/apps/relationships](https://joshapproved.com/apps/relationships).
 
 Or run it locally, see below.
 
