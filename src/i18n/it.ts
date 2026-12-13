@@ -259,7 +259,7 @@ const it = {
       'Quando una cosa è grande abbastanza da mettere distanza tra voi, ma difficile abbastanza da tenertela dentro, quello è il segnale per affrontare la conversazione.',
     introBody3:
       'Questo spazio ti aiuta a darle un nome, a trovare le parole e ad arrivare preparato — una conversazione onesta alla volta.',
-    introPrivacy: 'Tutto ciò che scrivi resta sul tuo dispositivo.',
+    introPrivacy: 'Tutto ciò che scrivi resta con te.',
     introDismiss: 'Ho capito',
     toHave: 'Da affrontare',
     had: 'Affrontate',

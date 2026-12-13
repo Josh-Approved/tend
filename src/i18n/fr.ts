@@ -259,7 +259,7 @@ const fr = {
       "Quand quelque chose est assez grand pour creuser une distance entre vous, mais assez difficile pour que tu le gardes en toi, c'est le signal d'avoir la conversation.",
     introBody3:
       'Cet espace t\'aide à le nommer, à trouver les mots, et à y aller préparé — une conversation honnête à la fois.',
-    introPrivacy: "Tout ce que tu écris reste sur ton appareil.",
+    introPrivacy: 'Tout ce que tu écris reste avec toi.',
     introDismiss: 'Compris',
     toHave: 'À avoir',
     had: 'Eues',

@@ -259,7 +259,7 @@ const de = {
       'Wenn etwas groß genug ist, um Distanz zwischen euch zu schaffen, aber schwer genug, dass du es für dich behältst, ist das das Zeichen, das Gespräch zu führen.',
     introBody3:
       'Dieser Raum hilft dir, es zu benennen, die Worte zu finden und vorbereitet hineinzugehen – ein ehrliches Gespräch nach dem anderen.',
-    introPrivacy: 'Was du schreibst, bleibt auf deinem Gerät.',
+    introPrivacy: 'Was du schreibst, bleibt bei dir.',
     introDismiss: 'Verstanden',
     toHave: 'Zu führen',
     had: 'Geführt',

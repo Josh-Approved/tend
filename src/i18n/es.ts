@@ -259,7 +259,7 @@ const es = {
       'Cuando algo es lo bastante grande como para abrir distancia entre vosotros, pero lo bastante difícil como para que te lo guardes, esa es la señal de tener la conversación.',
     introBody3:
       'Este espacio te ayuda a nombrarlo, encontrar las palabras y entrar preparado: una conversación honesta a la vez.',
-    introPrivacy: 'Lo que escribas se queda en tu dispositivo.',
+    introPrivacy: 'Lo que escribas se queda contigo.',
     introDismiss: 'Entendido',
     toHave: 'Pendientes',
     had: 'Tenidas',

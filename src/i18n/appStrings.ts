@@ -261,7 +261,7 @@ export const APP_STRINGS = {
       'When something is big enough to put distance between you, but hard enough that you hold it in, that’s the signal to have the conversation.',
     introBody3:
       'This space helps you name it, find the words, and walk in prepared — one honest conversation at a time.',
-    introPrivacy: 'Whatever you write stays on your device.',
+    introPrivacy: 'Whatever you write stays with you.',
     introDismiss: 'Got it',
     toHave: 'To have',
     had: 'Had',

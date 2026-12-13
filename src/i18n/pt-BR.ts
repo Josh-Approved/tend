@@ -259,7 +259,7 @@ const ptBR = {
       'Quando algo é grande o bastante para criar distância entre vocês, mas difícil o bastante para você guardar, esse é o sinal de ter a conversa.',
     introBody3:
       'Este espaço ajuda você a nomear isso, encontrar as palavras e chegar preparado — uma conversa honesta de cada vez.',
-    introPrivacy: 'Tudo o que você escrever fica no seu dispositivo.',
+    introPrivacy: 'Tudo o que você escrever fica com você.',
     introDismiss: 'Entendi',
     toHave: 'Para ter',
     had: 'Tidas',
