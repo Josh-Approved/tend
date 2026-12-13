@@ -19,6 +19,14 @@
     "cadence-row-monthly": {
       "text": "Reach-out reminder: Monthly",
       "id": null
+    },
+    "back": {
+      "text": "Back",
+      "id": null
+    },
+    "seeded-conversation": {
+      "text": "I snapped at her on the phone last weekend and never circled back.",
+      "id": null
     }
   }
 }

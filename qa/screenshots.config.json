@@ -1,8 +1,8 @@
 {
   "style": "signature",
   "motif": "dots",
-  "ground": "#A4576A",
-  "_note": "Slot spine v2 (canon 2026-10-17, rolled out here 2026-12-12): 1 hero in light mode, 2-3 the top ASO features (what you remember about a person, which the subtitle sells; birthday reminders, the biggest search term we go after), 4 the Josh Approved card, then the custom schedule, Have the Conversation, an accessibility showcase (capture.mjs --font-scale 1.3 --cell store-<store>-large-text) and the dark shot last (--appearance dark --cell store-<store>-dark). Captions are benefits, 8 words max. Ground is a dusty rose, the marketing version of the app's clay rose: unset, the framer picked the same ochre Workout Timer uses, and canon says no two apps share a ground. Android tablet screenshots are omitted: the app is portrait-locked, so a tablet shot could only upscale the phone layout, and Play shows the phone set to tablet users.",
+  "ground": "#9B5D57",
+  "_note": "Slot spine v2 (canon 2026-10-17, rolled out here 2026-12-12): 1 hero in light mode, 2-3 the top ASO features (what you remember about a person, which the subtitle sells; birthday reminders, the biggest search term we go after), 4 the Josh Approved card, then the custom schedule, Have the Conversation, an accessibility showcase (capture.mjs --font-scale 1.3 --cell store-<store>-large-text) and the dark shot last (--appearance dark --cell store-<store>-dark). Captions are benefits, 8 words max. Ground is a quiet clay, the marketing version of the app's clay rose: unset, the framer picked the same ochre Workout Timer uses, and canon says no two apps share a ground. Android tablet screenshots are omitted: the app is portrait-locked, so a tablet shot could only upscale the phone layout, and Play shows the phone set to tablet users.",
   "stores": {
     "ios": [
       {
