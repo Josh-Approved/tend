@@ -384,12 +384,12 @@
     {
       "id": "components/Dialogs#common.cancel-2",
       "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:163",
+      "where": "src/components/Dialogs.tsx:189",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/Dialogs.component.test.tsx"
       },
-      "note": "Pressable · onPress · prompt scrim — closes without submitting"
+      "note": "Pressable · onPress · prompt ghost button — the only control named Cancel abandons the edit"
     },
     {
       "id": "components/Dialogs#pressable-e.stoppropagation-2",
@@ -414,12 +414,12 @@
     {
       "id": "components/Dialogs#common.cancel-3",
       "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:189",
+      "where": "src/components/Dialogs.tsx:258",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/Dialogs.component.test.tsx"
       },
-      "note": "Pressable · onPress · prompt ghost button — the Cancel a user aims at abandons the edit"
+      "note": "Pressable · onPress · confirm ghost button — the only control named Cancel is a \"no\""
     },
     {
       "id": "components/Dialogs#pressable-submit",
@@ -432,19 +432,9 @@
       "note": "Pressable · onPress — the prompt’s confirm submits the trimmed text (custom label honoured)"
     },
     {
-      "id": "components/Dialogs#common.cancel-4",
-      "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:250",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/components/__tests__/Dialogs.component.test.tsx"
-      },
-      "note": "Pressable · onPress · confirm scrim — closes without confirming"
-    },
-    {
       "id": "components/Dialogs#pressable-e.stoppropagation-3",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/Dialogs.tsx:256",
+      "where": "src/components/Dialogs.tsx:252",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/Dialogs.component.test.tsx"
@@ -452,19 +442,9 @@
       "note": "Pressable · onPress · confirm card — a tap on the card neither confirms nor dismisses"
     },
     {
-      "id": "components/Dialogs#common.cancel-5",
-      "label": "common.cancel",
-      "where": "src/components/Dialogs.tsx:262",
-      "proof": {
-        "kind": "rntl",
-        "ref": "src/components/__tests__/Dialogs.component.test.tsx"
-      },
-      "note": "Pressable · onPress · confirm ghost button — the deliberate \"no\" on a destructive confirm"
-    },
-    {
       "id": "components/Dialogs#pressable-confirm",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/Dialogs.tsx:270",
+      "where": "src/components/Dialogs.tsx:266",
       "proof": {
         "kind": "rntl",
         "ref": "src/components/__tests__/Dialogs.component.test.tsx"
@@ -784,7 +764,7 @@
     {
       "id": "components/CadenceSheet#pressable-toggleweekday",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/CadenceSheet.tsx:158",
+      "where": "src/components/CadenceSheet.tsx:156",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -900,6 +880,26 @@
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
       },
       "note": "shows every older catch-up"
+    },
+    {
+      "id": "components/Dialogs#dialog-scrim",
+      "label": "dialog-scrim",
+      "where": "src/components/Dialogs.tsx:168",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/Dialogs.component.test.tsx"
+      },
+      "note": "Pressable · onPress · prompt scrim (not an accessibility element) — a tap outside the card closes without submitting"
+    },
+    {
+      "id": "components/Dialogs#dialog-scrim-2",
+      "label": "dialog-scrim",
+      "where": "src/components/Dialogs.tsx:251",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/components/__tests__/Dialogs.component.test.tsx"
+      },
+      "note": "Pressable · onPress · confirm scrim (not an accessibility element) — a tap outside the card closes without confirming"
     }
   ]
 }
