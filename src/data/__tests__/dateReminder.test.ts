@@ -36,6 +36,10 @@ describe('cleanDateReminder', () => {
     expect(cleanDateReminder({ leadDays: 9999, repeatDays: null })!.leadDays).toBe(90);
     expect(cleanDateReminder({ repeatDays: 1 })).toBeNull();
     expect(cleanDateReminder('off')).toBeNull();
+    expect(cleanDateReminder(null)).toBeNull();
+    expect(cleanDateReminder({ leadDays: '7', repeatDays: 1 })).toBeNull();
+    expect(cleanDateReminder({ leadDays: 7, repeatDays: 'daily' })).toEqual({ leadDays: 7, repeatDays: null });
+    expect(cleanDateReminder({ leadDays: 7, repeatDays: 7 })).toEqual({ leadDays: 7, repeatDays: 0 });
   });
   it('a single date can also be off, or have no choice of its own', () => {
     expect(cleanDateChoice('off')).toBe('off');
