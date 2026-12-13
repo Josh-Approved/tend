@@ -66,8 +66,8 @@
       "note": "ScreenHeader back button (i18n common.back) \u2014 the only back affordance on PersonDetail / ConversationDetail"
     },
     "htc-tab": {
-      "text": "HTC",
-      "note": "the Have-the-Conversation bottom-tab (i18n nav.htc). Deliberately the short label, not the screen title 'Have the Conversation', so the anchor can never collide with the screen it opens."
+      "text": "HTC.*",
+      "note": "the Have-the-Conversation bottom-tab (i18n nav.htc). Deliberately the short label, not the screen title 'Have the Conversation', so the anchor can never collide with the screen it opens. Wrapped in .* for the same reason as people-tab: iOS merges it into 'HTC, tab, 3 of 4'."
     },
     "fixture-only-person": {
       "text": "Marcus.*",

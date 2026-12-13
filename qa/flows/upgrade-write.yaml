@@ -89,7 +89,7 @@ appId: com.joshapproved.tend
     visible: { text: "Mom.*" }
     timeout: 15000
 - tapOn:
-    text: "HTC"
+    text: "HTC.*"
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible: { text: "Got it" }
