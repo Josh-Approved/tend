@@ -79,6 +79,8 @@ export interface Person {
   cadenceDays: number | null;
   /** The exact schedule, when it's a custom one (see ./cadence). Absent = a preset. */
   cadenceRule?: CadenceRule;
+  /** When that reminder was last set, ms epoch. See `clockStart`. */
+  cadenceSince?: number;
   /** When you were last in touch, ms epoch. null = never. */
   lastContactedAt: number | null;
   notes: string;
@@ -230,11 +232,19 @@ export function withInteractions(person: Person, interactions: Interaction[]): P
 }
 
 /**
+ * When the reminder clock starts: the last time you were in touch. If nothing is
+ * logged, it's when you set the reminder. Asking for "weekly" on someone imported
+ * five months ago is a fresh start, not five months of being late. (Records from
+ * before `cadenceSince` existed fall back to when the person was added.)
+ */
+export function clockStart(person: Person): number {
+  return person.lastContactedAt ?? person.cadenceSince ?? person.createdAt;
+}
+
+/**
  * The trust core: when is this person due for a check-in, and how does it read?
- * Pure + deterministic (now is passed in). The clock starts from the last time
- * you were in touch — or, if you never have been, from when you added them. No
- * cadence means no due state (the app never nags about someone you didn't ask
- * it to).
+ * Pure + deterministic (now is passed in). No cadence means no due state (the app
+ * never nags about someone you didn't ask it to).
  *
  * Due is a DAY, not a moment. The reminder arrives on that day at the hour
  * chosen in Settings, so the list has to call them due from the start of it too.
@@ -243,8 +253,7 @@ export function dueStatus(person: Person, now: number, soonWindowDays = SOON_WIN
   if (person.cadenceDays == null || person.cadenceDays <= 0) {
     return { state: 'none', dueAt: null, daysUntilDue: null };
   }
-  const base = person.lastContactedAt ?? person.createdAt;
-  const dueAt = dueAfter(base, person.cadenceDays, person.cadenceRule);
+  const dueAt = dueAfter(clockStart(person), person.cadenceDays, person.cadenceRule);
   const daysUntilDue = daysUntil(startOfDay(dueAt), now);
   let state: DueState;
   if (daysUntilDue <= 0) state = 'overdue';
@@ -413,6 +422,7 @@ export function sanitizeImportedPerson(raw: unknown): Person | null {
     ...base,
     cadenceDays: typeof r.cadenceDays === 'number' ? r.cadenceDays : null,
     ...(cadenceRule ? { cadenceRule } : {}),
+    ...(typeof r.cadenceSince === 'number' ? { cadenceSince: r.cadenceSince } : {}),
     lastContactedAt: typeof r.lastContactedAt === 'number' ? r.lastContactedAt : null,
     notes: typeof r.notes === 'string' ? r.notes : '',
     howWeMet: typeof r.howWeMet === 'string' && r.howWeMet.trim() ? r.howWeMet : undefined,

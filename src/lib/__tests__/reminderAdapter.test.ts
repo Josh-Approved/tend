@@ -114,6 +114,13 @@ describe('reach-out items', () => {
     expect(days).toEqual([15, 22, 29, 6]); // 15, 22, 29 June, 6 July
   });
 
+  it('opening the app on the day, before the hour, keeps that day’s reminder', () => {
+    // Re-planning cancels everything first, so a missed occurrence is a lost one.
+    const p = person('Mom', { cadenceDays: 7, lastContactedAt: NOW - 14 * DAY_MS }); // due again today
+    const r = planReminders(reminderItems([p]), NOW, { notifyHour: 18 });
+    expect(r.reminders.map((x) => new Date(x.at))).toContainEqual(new Date(2026, 5, 10, 18));
+  });
+
   it('"every Sunday" arrives on Sundays', () => {
     const p = person('Mom', {
       cadenceDays: 7,

@@ -129,7 +129,7 @@ function pickId(m: Model, r: Real, n: number): string | null {
 function expectedDueState(p: Person, now: number): DueState {
   if (p.cadenceDays == null || p.cadenceDays <= 0) return 'none';
   // Due is a calendar day: count midnights between now and the due instant.
-  const due = new Date((p.lastContactedAt ?? p.createdAt) + p.cadenceDays * DAY_MS);
+  const due = new Date((p.lastContactedAt ?? p.cadenceSince ?? p.createdAt) + p.cadenceDays * DAY_MS);
   const today = new Date(now);
   due.setHours(0, 0, 0, 0);
   today.setHours(0, 0, 0, 0);
@@ -501,7 +501,7 @@ class ProbeDue implements fc.Command<Model, Real> {
     const p = live(r).find((x) => x.id === id)!;
     // A `now` anchored to this person's own clock, so the boundary probe is
     // deterministic relative to stored data (not the wall clock).
-    const base = p.lastContactedAt ?? p.createdAt;
+    const base = p.lastContactedAt ?? p.cadenceSince ?? p.createdAt;
     const now = base + this.offsetDays * DAY_MS;
     const got = dueStatus(p, now).state;
     const want = expectedDueState(p, now);

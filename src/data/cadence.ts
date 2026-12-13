@@ -13,7 +13,7 @@
  * the next matching day after that, the way a calendar repeat would.
  */
 
-export const DAY = 24 * 60 * 60 * 1000;
+import { DAY, atHour, startOfDay } from './reminderPlan';
 
 export type CadenceUnit = 'day' | 'week' | 'month' | 'year';
 
@@ -144,9 +144,9 @@ export function nextScheduled(due: number, days: number, rule?: CadenceRule): nu
 }
 
 /**
- * The next `count` scheduled days strictly after `now`, following on from `due`.
- * These are what keep "every Sunday" arriving every Sunday, whether or not the
- * last one was logged.
+ * The next `count` scheduled days from today on, following on from `due`. These
+ * are what keep "every Sunday" arriving every Sunday, whether or not the last one
+ * was logged. Today counts: its reminder may still be to come this evening.
  */
 export function upcomingAfterDue(
   due: number,
@@ -160,7 +160,21 @@ export function upcomingAfterDue(
   // Bounded: a daily cadence ignored for over a decade is the worst case.
   for (let i = 0; i < 5000 && out.length < count; i++) {
     at = nextScheduled(at, days, rule);
-    if (at > now) out.push(at);
+    if (at >= startOfDay(now)) out.push(at);
   }
   return out;
+}
+
+/** The next reminder that will actually arrive, at the notification hour. Never
+ *  in the past, and always on a day the schedule allows. */
+export function nextReminderAt(
+  base: number,
+  now: number,
+  hour: number,
+  days: number,
+  rule?: CadenceRule
+): number {
+  const due = dueAfter(base, days, rule);
+  const ahead = [due, ...upcomingAfterDue(due, now, 2, days, rule)].map((day) => atHour(day, hour));
+  return ahead.find((at) => at > now) ?? ahead[ahead.length - 1];
 }

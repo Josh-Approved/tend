@@ -131,6 +131,16 @@ describe('dueStatus — the trust core', () => {
     expect(dueStatus(p, wed)).toMatchObject({ daysUntilDue: 4 }); // Sun 13 Dec
   });
 
+  it('a reminder set today on someone added months ago is not already late', () => {
+    const p = at('Imported', { cadenceDays: 7, createdAt: now - 150 * DAY_MS, cadenceSince: now });
+    expect(dueStatus(p, now)).toMatchObject({ state: 'ok', daysUntilDue: 7 });
+  });
+
+  it('being in touch restarts the clock, whenever the reminder was set', () => {
+    const p = at('Mom', { cadenceDays: 7, cadenceSince: now, lastContactedAt: now - 3 * DAY_MS });
+    expect(dueStatus(p, now).daysUntilDue).toBe(4);
+  });
+
   it('falls back to createdAt when never contacted', () => {
     const p = at('New', { cadenceDays: 7, lastContactedAt: null, createdAt: now - 9 * DAY_MS });
     expect(dueStatus(p, now).state).toBe('overdue');

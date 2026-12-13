@@ -13,13 +13,11 @@ import {
   MAX_EVERY,
   UNIT_DAYS,
   cleanRule,
-  dueAfter,
+  nextReminderAt,
   toCadence,
   type CadenceRule,
   type CadenceUnit,
 } from '../data/cadence';
-import { startOfDay } from '../data/person';
-import { atHour } from '../data/reminderPlan';
 import { DrilldownSheet } from './DrilldownSheet';
 import { HeaderDoneButton } from './ScreenHeader';
 import { OptionChips } from './OptionChips';
@@ -65,7 +63,7 @@ function draftFrom({ days, rule }: Cadence): CadenceRule {
 type Props = {
   visible: boolean;
   value: Cadence;
-  /** When the clock started: last in touch, or when they were added. */
+  /** When the clock will start: last in touch, or now if nothing is logged. */
   since: number;
   onClose: () => void;
   onPick: (next: Cadence) => void;
@@ -98,7 +96,7 @@ export function CadenceSheet({ visible, value, since, onClose, onPick }: Props) 
 
   const rule = cleanRule(draft)!;
   const next = toCadence(rule);
-  const nextDue = Math.max(startOfDay(dueAfter(since, next.days, next.rule)), startOfDay(Date.now()));
+  const nextAt = nextReminderAt(since, Date.now(), notifyHour, next.days, next.rule);
 
   const done = () => {
     onPick(next);
@@ -200,7 +198,7 @@ export function CadenceSheet({ visible, value, since, onClose, onPick }: Props) 
             <Text style={s.preview}>{cadenceLabel(next)}</Text>
             <Text style={s.entrySub}>
               {t('cadence.next', {
-                date: formatDate(atHour(nextDue, notifyHour), {
+                date: formatDate(nextAt, {
                   weekday: 'short',
                   month: 'short',
                   day: 'numeric',

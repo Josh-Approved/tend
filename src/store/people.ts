@@ -127,9 +127,12 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
     },
 
     setCadence: (id, cadenceDays, rule) => {
-      mutate(id, ({ cadenceRule: _old, ...p }) =>
-        cadenceDays != null && rule ? { ...p, cadenceDays, cadenceRule: rule } : { ...p, cadenceDays }
-      );
+      mutate(id, ({ cadenceRule: _rule, cadenceSince: _since, ...p }) => ({
+        ...p,
+        cadenceDays,
+        ...(cadenceDays != null ? { cadenceSince: Date.now() } : {}),
+        ...(cadenceDays != null && rule ? { cadenceRule: rule } : {}),
+      }));
       // Setting a cadence is the explicit opt-in: this is the only place that may
       // prompt for notification permission. Skip the prompt when clearing it.
       if (cadenceDays != null) optIn();
