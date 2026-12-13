@@ -29,24 +29,24 @@ appId: com.joshapproved.tend
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
-      text: "I reached out"
+      text: "We touched base"
     timeout: 10000
 # Hold on the person — the catch-up card and what you saved about them.
 - waitForAnimationToEnd:
     timeout: 2600
-# Pick how you reached out (the chip switches off the default "Call"), then log
-# it. The status line under the button flips to "Reached out today".
+# Pick how you were in touch (the chip switches off the default "Call"), then log
+# it. The status line under the button flips to "Touched base today".
 - tapOn:
     text: "Text"
     retryTapIfNoChange: true
 - waitForAnimationToEnd:
     timeout: 1400
 - tapOn:
-    text: "I reached out"
+    text: "We touched base"
     retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
-      text: "Reached out today"
+      text: "Touched base today"
     timeout: 8000
 # Hold on the logged state so the payoff lands before the loop restarts.
 - waitForAnimationToEnd:
