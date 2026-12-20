@@ -14,8 +14,10 @@ import { Sun, Users, MessageCircleHeart, CircleUser } from 'lucide-react-native'
 import { createNativeStackNavigator, type NativeStackScreenProps } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, type BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps, NavigatorScreenParams } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppFonts, useTheme, fontFamily } from './src/theme';
 import { AppShell } from './src/shell/AppShell';
+import { tabBarSidePadding } from './src/navigation/tabBarSidePadding';
 import { usePeopleStore } from './src/store/people';
 import { useConversationsStore } from './src/store/conversations';
 import { useMeStore } from './src/store/me';
@@ -75,13 +77,14 @@ const REVIEW = {
 
 function Tabs() {
   const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: c.appAccent,
         tabBarInactiveTintColor: c.fgMuted,
-        tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.hairline },
+        tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.hairline, ...tabBarSidePadding(insets) },
         tabBarLabelStyle: { fontFamily: fontFamily.sans, fontSize: 12 },
       }}
     >
