@@ -7,45 +7,62 @@
  */
 
 import { create } from 'zustand';
-import { type MeProfile, mergeMeProfile } from '../data/me';
+import { type MeProfile, mergeMeProfile, readSavedMe } from '../data/me';
 import { getAppSetting, setAppSetting } from '../storage/kv';
-import { logEvent, logError } from '../feedback/log';
+import { logEvent, logError, logWarn } from '../feedback/log';
 import { QA_MODE } from '../qa/qaMode';
 import { qaMeProfile } from '../qa/fixtures';
 
-const ME_KEY = 'me.profile';
+export const ME_KEY = 'me.profile';
 
 interface MeState {
   profile: MeProfile;
   hydrated: boolean;
+  /** The database couldn't be read, so a blank page doesn't mean no answers. */
+  loadFailed: boolean;
   hydrate: () => Promise<void>;
   setField: (key: string, value: string) => void;
-  importProfile: (incoming: MeProfile) => number;
+  /** Fill in what's blank from a backup. Returns what was filled in, and what
+   *  was left because it says something different here. */
+  importProfile: (incoming: MeProfile) => { added: number; different: number };
 }
 
 function persist(profile: MeProfile): void {
   setAppSetting(ME_KEY, JSON.stringify(profile)).catch((err) => console.warn('me: failed to persist', err));
 }
 
+/** The saved answers. If they can't be made sense of the page starts blank, and
+ *  what was saved is put aside first, because the next answer replaces it. */
+async function readMe(raw: string): Promise<MeProfile> {
+  try {
+    return readSavedMe(JSON.parse(raw));
+  } catch {
+    logWarn('me', 'saved answers could not be read, put aside');
+    await setAppSetting(`${ME_KEY}.unreadable`, raw);
+    return {};
+  }
+}
+
 export const useMeStore = create<MeState>()((set, get) => ({
   profile: {},
   hydrated: false,
+  loadFailed: false,
 
   hydrate: async () => {
     try {
       const raw = await getAppSetting(ME_KEY);
-      const loaded: MeProfile = raw ? (JSON.parse(raw) as MeProfile) : {};
+      const loaded: MeProfile = raw ? await readMe(raw) : {};
       if (QA_MODE && Object.keys(loaded).length === 0) {
         const seeded = qaMeProfile();
-        set({ profile: seeded, hydrated: true });
+        set({ profile: seeded, hydrated: true, loadFailed: false });
         persist(seeded);
       } else {
-        set({ profile: loaded, hydrated: true });
+        set({ profile: loaded, hydrated: true, loadFailed: false });
       }
     } catch (err) {
       logError('me', err, { during: 'hydrate' });
       console.warn('me: failed to load', err);
-      set({ hydrated: true });
+      set({ hydrated: true, loadFailed: true });
     }
   },
 
@@ -56,11 +73,11 @@ export const useMeStore = create<MeState>()((set, get) => ({
   },
 
   importProfile: (incoming) => {
-    const { profile, added } = mergeMeProfile(get().profile, incoming);
+    const { profile, added, different } = mergeMeProfile(get().profile, incoming);
     if (added > 0) {
       set({ profile });
       persist(profile);
     }
-    return added;
+    return { added, different };
   },
 }));

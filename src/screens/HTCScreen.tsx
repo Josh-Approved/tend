@@ -18,6 +18,7 @@ import { HTCIntro } from '../components/HTCIntro';
 import { PersonPicker, type PersonPickResult } from '../components/PersonPicker';
 import { getAppSetting, setAppSetting } from '../storage/kv';
 import { t } from '../i18n';
+import { useBigText } from '../lib/useBigText';
 import {
   useTheme,
   fontFamily,
@@ -35,6 +36,7 @@ const INTRO_SEEN_KEY = 'htc.introSeen';
 export default function HTCScreen({ navigation }: TabScreenProps<'HTC'>) {
   const { c } = useTheme();
   const s = makeStyles(c);
+  const bigText = useBigText();
   const conversations = useConversationsStore((st) => st.conversations);
   const createConversation = useConversationsStore((st) => st.createConversation);
   const [introVisible, setIntroVisible] = useState(false);
@@ -92,38 +94,52 @@ export default function HTCScreen({ navigation }: TabScreenProps<'HTC'>) {
     );
   };
 
+  const header = (
+    <View style={[s.header, bigText && s.headerBig, bigText && !isEmpty && s.headerInList]}>
+      <Text style={[s.title, bigText && s.titleBig]} accessibilityRole="header">{t('htc.title')}</Text>
+      <View style={s.headerActions}>
+        <Pressable
+          onPress={() => setIntroVisible(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('htc.whatIsThis')}
+          style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+        >
+          <Info size={22} color={c.fg} strokeWidth={1.5} />
+        </Pressable>
+        <Pressable
+          onPress={() => navigation.navigate('Settings')}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('settings.title')}
+          style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+        >
+          <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
+        </Pressable>
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-      <View style={s.header}>
-        <Text style={s.title} accessibilityRole="header">{t('htc.title')}</Text>
-        <View style={s.headerActions}>
-          <Pressable
-            onPress={() => setIntroVisible(true)}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('htc.whatIsThis')}
-            style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
-          >
-            <Info size={22} color={c.fg} strokeWidth={1.5} />
-          </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('Settings')}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('settings.title')}
-            style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
-          >
-            <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
-          </Pressable>
-        </View>
-      </View>
+      {!bigText && header}
 
       {isEmpty ? (
-        <View style={s.emptyWrap}>
-          <EmptyState message={t('htc.empty')} />
-        </View>
+        bigText ? (
+          <ScrollView testID="htc-list" contentContainerStyle={s.bigEmpty}>
+            {header}
+            <View style={s.emptyWrapBig}>
+              <Text style={s.emptyText}>{t('htc.empty')}</Text>
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={s.emptyWrap}>
+            <EmptyState message={t('htc.empty')} />
+          </View>
+        )
       ) : (
-        <ScrollView contentContainerStyle={s.content}>
+        <ScrollView testID="htc-list" contentContainerStyle={s.content}>
+          {bigText ? header : null}
           {open.length > 0 && (
             <>
               <Text style={s.sectionLabel} accessibilityRole="header">{t('htc.toHave')}</Text>
@@ -168,6 +184,13 @@ function makeStyles(c: Colors) {
     },
     title: { ...ty.md, fontFamily: fontFamily.sansSemibold, color: c.fg },
     headerActions: { flexDirection: 'row', alignItems: 'center' },
+    headerBig: { flexWrap: 'wrap' },
+    // A list with rows in it already pads its sides.
+    headerInList: { paddingHorizontal: 0 },
+    titleBig: { width: '100%' },
+    bigEmpty: { flexGrow: 1, paddingBottom: space.s9 * 2 },
+    emptyWrapBig: { paddingHorizontal: space.s6, paddingVertical: space.s5 },
+    emptyText: { ...ty.base, fontFamily: fontFamily.sans, color: c.fgMuted, textAlign: 'center' },
     iconBtn: { width: target.min, height: target.min, alignItems: 'center', justifyContent: 'center' },
     content: { ...boundedContent, paddingHorizontal: space.s5, paddingBottom: space.s9 },
     sectionLabel: {

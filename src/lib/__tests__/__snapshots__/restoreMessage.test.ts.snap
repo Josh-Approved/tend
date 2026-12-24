@@ -1,0 +1,155 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`de 1`] = `
+"Hinzugefügt: 1 Person und 1 Gespräch.
+Schon hier: 1 Person.
+In dieser Sicherung anders: 1 Gespräch. Beide Versionen bleiben erhalten, bei der aus der Sicherung steht „(Sicherung vom Dec 3)“.
+Ich: 1 Antwort hinzugefügt.
+Ich: Wo deine Antworten von der Sicherung abweichen, bleiben die auf diesem Telefon erhalten.
+Einstellungen für Erinnerungen wiederhergestellt.
+In dieser Sicherung sind Geburtstagserinnerungen aus. Hier bleiben sie an.
+Ein Teil dieser Datei konnte nicht gelesen werden, es kann also etwas fehlen.
+
+Hinzugefügt: 4 Personen und 4 Gespräche.
+Schon hier: 4 Personen.
+In dieser Sicherung anders: 4 Gespräche. Beide Versionen bleiben erhalten, bei der aus der Sicherung steht „(Sicherung vom Dec 3)“.
+Ich: 4 Antworten hinzugefügt.
+Ich: Wo deine Antworten von der Sicherung abweichen, bleiben die auf diesem Telefon erhalten.
+Einstellungen für Erinnerungen wiederhergestellt.
+In dieser Sicherung sind Geburtstagserinnerungen aus. Hier bleiben sie an.
+Ein Teil dieser Datei konnte nicht gelesen werden, es kann also etwas fehlen.
+
+Sarah (Sicherung)"
+`;
+
+exports[`en 1`] = `
+"Added: 1 person and 1 conversation.
+Already here: 1 person.
+Different in this backup: 1 conversation. Both versions are kept, and the one from the backup says “(backup, Dec 3)”.
+Me: 1 answer added.
+Me: where your answers differ from the backup, the ones on this phone were kept.
+Reminder settings restored.
+Birthday reminders are off in this backup. They are still on here.
+Part of this file couldn’t be read, so something may be missing.
+
+Added: 4 people and 4 conversations.
+Already here: 4 people.
+Different in this backup: 4 conversations. Both versions are kept, and the one from the backup says “(backup, Dec 3)”.
+Me: 4 answers added.
+Me: where your answers differ from the backup, the ones on this phone were kept.
+Reminder settings restored.
+Birthday reminders are off in this backup. They are still on here.
+Part of this file couldn’t be read, so something may be missing.
+
+Sarah (backup)"
+`;
+
+exports[`es 1`] = `
+"Añadido: 1 persona y 1 conversación.
+Ya en este teléfono: 1 persona.
+Con diferencias en esta copia: 1 conversación. Se conservan las dos versiones, y la de la copia dice “(copia del Dec 3)”.
+Yo: 1 respuesta añadida.
+Yo: donde tus respuestas no coinciden con la copia, se conservaron las de este teléfono.
+Ajustes de recordatorios restaurados.
+En esta copia los recordatorios de cumpleaños están desactivados. Aquí siguen activados.
+No se pudo leer una parte de este archivo, así que puede faltar algo.
+
+Añadido: 4 personas y 4 conversaciones.
+Ya en este teléfono: 4 personas.
+Con diferencias en esta copia: 4 conversaciones. Se conservan las dos versiones, y la de la copia dice “(copia del Dec 3)”.
+Yo: 4 respuestas añadidas.
+Yo: donde tus respuestas no coinciden con la copia, se conservaron las de este teléfono.
+Ajustes de recordatorios restaurados.
+En esta copia los recordatorios de cumpleaños están desactivados. Aquí siguen activados.
+No se pudo leer una parte de este archivo, así que puede faltar algo.
+
+Sarah (copia)"
+`;
+
+exports[`fr 1`] = `
+"Ajouté : 1 personne et 1 conversation.
+Déjà ici : 1 personne.
+Différent dans cette sauvegarde : 1 conversation. Les deux versions sont conservées, et celle de la sauvegarde indique « (sauvegarde du Dec 3) ».
+Moi : 1 réponse ajoutée.
+Moi : là où tes réponses diffèrent de la sauvegarde, celles de ce téléphone ont été gardées.
+Réglages des rappels restaurés.
+Les rappels d’anniversaire sont désactivés dans cette sauvegarde. Ici, ils restent activés.
+Une partie de ce fichier n’a pas pu être lue, il manque peut-être quelque chose.
+
+Ajouté : 4 personnes et 4 conversations.
+Déjà ici : 4 personnes.
+Différent dans cette sauvegarde : 4 conversations. Les deux versions sont conservées, et celle de la sauvegarde indique « (sauvegarde du Dec 3) ».
+Moi : 4 réponses ajoutées.
+Moi : là où tes réponses diffèrent de la sauvegarde, celles de ce téléphone ont été gardées.
+Réglages des rappels restaurés.
+Les rappels d’anniversaire sont désactivés dans cette sauvegarde. Ici, ils restent activés.
+Une partie de ce fichier n’a pas pu être lue, il manque peut-être quelque chose.
+
+Sarah (sauvegarde)"
+`;
+
+exports[`it 1`] = `
+"Aggiunto: 1 persona e 1 conversazione.
+Già qui: 1 persona.
+Con differenze in questo backup: 1 conversazione. Restano entrambe le versioni, e quella del backup riporta “(backup, Dec 3)”.
+Io: 1 risposta aggiunta.
+Io: dove le tue risposte sono diverse dal backup, sono rimaste quelle su questo telefono.
+Impostazioni dei promemoria ripristinate.
+In questo backup i promemoria dei compleanni sono disattivati. Qui restano attivi.
+Non è stato possibile leggere una parte di questo file, quindi potrebbe mancare qualcosa.
+
+Aggiunto: 4 persone e 4 conversazioni.
+Già qui: 4 persone.
+Con differenze in questo backup: 4 conversazioni. Restano entrambe le versioni, e quella del backup riporta “(backup, Dec 3)”.
+Io: 4 risposte aggiunte.
+Io: dove le tue risposte sono diverse dal backup, sono rimaste quelle su questo telefono.
+Impostazioni dei promemoria ripristinate.
+In questo backup i promemoria dei compleanni sono disattivati. Qui restano attivi.
+Non è stato possibile leggere una parte di questo file, quindi potrebbe mancare qualcosa.
+
+Sarah (backup)"
+`;
+
+exports[`ja 1`] = `
+"1人と会話1件を追加しました。
+1人はすでに入っています。
+会話1件は、このバックアップの内容と違います。両方を残し、バックアップのほうに「（Dec 3のバックアップ）」と付けました。
+自分：回答を1件追加しました。
+自分：バックアップと違う回答は、この端末のものを残しました。
+リマインダーの設定を復元しました。
+このバックアップでは誕生日リマインダーがオフになっています。この端末ではオンのままです。
+このファイルの一部を読み込めませんでした。足りないものがあるかもしれません。
+
+4人と会話4件を追加しました。
+4人はすでに入っています。
+会話4件は、このバックアップの内容と違います。両方を残し、バックアップのほうに「（Dec 3のバックアップ）」と付けました。
+自分：回答を4件追加しました。
+自分：バックアップと違う回答は、この端末のものを残しました。
+リマインダーの設定を復元しました。
+このバックアップでは誕生日リマインダーがオフになっています。この端末ではオンのままです。
+このファイルの一部を読み込めませんでした。足りないものがあるかもしれません。
+
+Sarah（バックアップ）"
+`;
+
+exports[`pt-BR 1`] = `
+"Adicionado: 1 pessoa e 1 conversa.
+Já neste telefone: 1 pessoa.
+Com diferenças neste backup: 1 conversa. As duas versões foram mantidas, e a do backup traz “(backup de Dec 3)”.
+Eu: 1 resposta adicionada.
+Eu: onde suas respostas são diferentes do backup, foram mantidas as deste telefone.
+Configurações de lembretes restauradas.
+Neste backup os lembretes de aniversário estão desativados. Aqui eles continuam ativados.
+Não foi possível ler uma parte deste arquivo, então pode faltar alguma coisa.
+
+Adicionado: 4 pessoas e 4 conversas.
+Já neste telefone: 4 pessoas.
+Com diferenças neste backup: 4 conversas. As duas versões foram mantidas, e a do backup traz “(backup de Dec 3)”.
+Eu: 4 respostas adicionadas.
+Eu: onde suas respostas são diferentes do backup, foram mantidas as deste telefone.
+Configurações de lembretes restauradas.
+Neste backup os lembretes de aniversário estão desativados. Aqui eles continuam ativados.
+Não foi possível ler uma parte deste arquivo, então pode faltar alguma coisa.
+
+Sarah (backup)"
+`;

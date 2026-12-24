@@ -8,7 +8,7 @@
  */
 
 import React, { useState } from 'react';
-import { View, Text, Pressable, TextInput, FlatList, StyleSheet } from 'react-native';
+import { View, Text, Pressable, TextInput, FlatList, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Settings as SettingsIcon, Plus, UserPlus, Search, X } from 'lucide-react-native';
 import type { TabScreenProps } from '../../App';
@@ -17,6 +17,7 @@ import { peopleByName, searchPeople, dueStatus, type Person } from '../data/pers
 import { ContactPicker } from '../components/ContactPicker';
 import { EmptyState } from '../components/EmptyState';
 import { t } from '../i18n';
+import { useBigText } from '../lib/useBigText';
 import {
   useTheme,
   fontFamily,
@@ -51,6 +52,7 @@ function subline(person: Person, now: number): { text: string; urgent: boolean }
 export default function PeopleScreen({ navigation }: TabScreenProps<'People'>) {
   const { c } = useTheme();
   const s = makeStyles(c);
+  const bigText = useBigText();
   const people = usePeopleStore((st) => st.people);
   const importPeople = usePeopleStore((st) => st.importPeople);
   const [status, setStatus] = useState<string | null>(null);
@@ -80,73 +82,106 @@ export default function PeopleScreen({ navigation }: TabScreenProps<'People'>) {
     setStatus(n === 0 ? t('data.importNone') : t('data.imported', { count: n }));
   };
 
-  return (
-    <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-      <View style={s.header}>
-        <Text style={s.title} accessibilityRole="header">{t('home.title')}</Text>
-        {/* Gear only. A second "add" icon lived here for a while and read as a
-            rival + next to the FAB — one add affordance per surface. Adding more
-            people from contacts lives in the empty state and in Settings. */}
+  const header = (
+    <View style={[s.header, bigText && s.headerBig]}>
+      <Text style={[s.title, bigText && s.titleBig]} accessibilityRole="header">{t('home.title')}</Text>
+      {/* Gear only. A second "add" icon lived here for a while and read as a
+          rival + next to the FAB — one add affordance per surface. Adding more
+          people from contacts lives in the empty state and in Settings. */}
+      <Pressable
+        onPress={() => navigation.navigate('Settings')}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('settings.title')}
+        style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+      >
+        <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
+      </Pressable>
+    </View>
+  );
+
+  const searchRow = showSearch ? (
+    <View style={s.searchRow}>
+      <Search size={18} color={c.fgMuted} strokeWidth={1.5} />
+      <TextInput
+        style={s.searchInput}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('home.searchPlaceholder')}
+        placeholderTextColor={c.fgMuted}
+        accessibilityLabel={t('home.searchPlaceholder')}
+        autoCorrect={false}
+        returnKeyType="search"
+        clearButtonMode="never"
+      />
+      {query.length > 0 && (
         <Pressable
-          onPress={() => navigation.navigate('Settings')}
+          onPress={() => setQuery('')}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={t('settings.title')}
-          style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+          accessibilityLabel={t('home.searchClear')}
+          style={({ pressed }) => [s.searchClear, pressed && s.pressed]}
         >
-          <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
+          <X size={16} color={c.fgMuted} strokeWidth={1.5} />
         </Pressable>
-      </View>
+      )}
+    </View>
+  ) : undefined;
+
+  const emptyActions = (
+    <>
+      <Pressable
+        onPress={openPicker}
+        accessibilityRole="button"
+        accessibilityLabel={t('home.importContacts')}
+        style={({ pressed }) => [s.importBtn, pressed && s.pressed]}
+      >
+        <UserPlus size={18} color={c.fg} strokeWidth={1.5} />
+        <Text style={s.importText}>{t('home.importContacts')}</Text>
+      </Pressable>
+      {status ? <Text style={s.status}>{status}</Text> : null}
+    </>
+  );
+
+  return (
+    <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
+      {!bigText && header}
 
       {directory.length === 0 ? (
-        <View style={s.emptyWrap}>
-          <EmptyState message={t('home.empty')} />
-          <Pressable
-            onPress={openPicker}
-            accessibilityRole="button"
-            accessibilityLabel={t('home.importContacts')}
-            style={({ pressed }) => [s.importBtn, pressed && s.pressed]}
-          >
-            <UserPlus size={18} color={c.fg} strokeWidth={1.5} />
-            <Text style={s.importText}>{t('home.importContacts')}</Text>
-          </Pressable>
-          {status ? <Text style={s.status}>{status}</Text> : null}
-        </View>
+        // At the largest sizes the message and button can be taller than the
+        // screen, so they scroll, header included. EmptyState fills whatever
+        // height is left, which inside a scroll view is none.
+        bigText ? (
+          <ScrollView testID="people-list" contentContainerStyle={s.bigEmpty}>
+            {header}
+            <View style={s.emptyWrapBig}>
+              <Text style={s.emptyText}>{t('home.empty')}</Text>
+              {emptyActions}
+            </View>
+          </ScrollView>
+        ) : (
+          <View style={s.emptyWrap}>
+            <EmptyState message={t('home.empty')} />
+            {emptyActions}
+          </View>
+        )
       ) : (
         <FlatList
+          testID="people-list"
           data={visible}
           keyExtractor={(p) => p.id}
           contentContainerStyle={s.listContent}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           ListHeaderComponent={
-            showSearch ? (
-              <View style={s.searchRow}>
-                <Search size={18} color={c.fgMuted} strokeWidth={1.5} />
-                <TextInput
-                  style={s.searchInput}
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder={t('home.searchPlaceholder')}
-                  placeholderTextColor={c.fgMuted}
-                  accessibilityLabel={t('home.searchPlaceholder')}
-                  autoCorrect={false}
-                  returnKeyType="search"
-                  clearButtonMode="never"
-                />
-                {query.length > 0 && (
-                  <Pressable
-                    onPress={() => setQuery('')}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('home.searchClear')}
-                    style={({ pressed }) => [s.searchClear, pressed && s.pressed]}
-                  >
-                    <X size={16} color={c.fgMuted} strokeWidth={1.5} />
-                  </Pressable>
-                )}
-              </View>
-            ) : undefined
+            bigText ? (
+              <>
+                {header}
+                {searchRow}
+              </>
+            ) : (
+              searchRow
+            )
           }
           ListEmptyComponent={
             query.trim() ? <Text style={s.noResults}>{t('home.searchNoResults', { query: query.trim() })}</Text> : undefined
@@ -215,6 +250,12 @@ function makeStyles(c: Colors) {
     title: { ...ty.md, fontFamily: fontFamily.sansSemibold, color: c.fg },
     iconBtn: { width: target.min, height: target.min, alignItems: 'center', justifyContent: 'center' },
     listContent: { ...boundedContent, paddingBottom: space.s9 },
+    headerBig: { flexWrap: 'wrap' },
+    titleBig: { width: '100%' },
+    // Room under the last line so the add button never covers it.
+    bigEmpty: { flexGrow: 1, paddingBottom: space.s9 * 2 },
+    emptyWrapBig: { alignItems: 'center', paddingHorizontal: space.s6, paddingVertical: space.s5, gap: space.s5 },
+    emptyText: { ...ty.base, fontFamily: fontFamily.sans, color: c.fgMuted, textAlign: 'center' },
     searchRow: {
       flexDirection: 'row',
       alignItems: 'center',

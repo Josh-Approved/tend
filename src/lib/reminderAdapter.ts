@@ -12,7 +12,8 @@
  *   2. `reminderCopy()` — one planned reminder into a title and body, through
  *      `t()`. Calm and plain (canon § Notifications).
  *   3. The app-owned settings: "Birthday reminders" (a filter over the date
- *      items) and the app-wide timing for dates (first reminder, remind again).
+ *      items) and the app-wide timing for dates (first reminder, remind again),
+ *      and carrying both, with the notification hour, through a backup.
  *
  * EVERYTHING FIRES AT THE HOUR CHOSEN IN SETTINGS. Reach-outs used to fire at the
  * exact instant the cadence ran out, so logging a call at 11:40pm bought you an
@@ -51,7 +52,7 @@ import {
   type DateReminderRule,
 } from '../data/dateReminder';
 import { MAX_ARMED_REMINDERS, type PlannedReminder, type ReminderItem } from '../data/reminderPlan';
-import { rescheduleReminders } from './reminderScheduler';
+import { getNotifyHour, rescheduleReminders, setNotifyHour } from './reminderScheduler';
 
 /** The reminder-item id for a person's reach-out cadence. */
 export const reachOutItemId = (personId: string): string => `reachout:${personId}`;
@@ -109,6 +110,75 @@ export async function setDateReminderRule(rule: DateReminderRule): Promise<void>
   } catch {
     // best-effort; the screen still reflects the session's choice
   }
+}
+
+// ---------- Reminder settings in a backup ----------
+
+/** The scheduler's own key for the app-wide hour. */
+const NOTIFY_HOUR_KEY = 'notifyHour';
+
+/** The three settings that decide when reminders arrive. One left out was never
+ *  changed from its default. */
+export interface ReminderSettings {
+  notifyHour?: number;
+  dateReminders?: DateReminderRule;
+  birthdayReminders?: boolean;
+}
+
+const isChosen = async (key: string): Promise<boolean> => (await getAppSetting(key)) != null;
+
+/** What to write into a backup: only what the person has set. */
+export async function reminderSettingsToExport(): Promise<ReminderSettings> {
+  const out: ReminderSettings = {};
+  try {
+    if (await isChosen(NOTIFY_HOUR_KEY)) out.notifyHour = await getNotifyHour();
+    if (await isChosen(DATE_REMINDER_KEY)) out.dateReminders = await getDateReminderRule();
+    if (await isChosen(BIRTHDAY_REMINDERS_KEY)) out.birthdayReminders = await getBirthdayRemindersEnabled();
+  } catch {
+    // Never a reason to stop someone getting their people out.
+  }
+  return out;
+}
+
+/** Check the settings found in a backup file. `onLost` is called for each one
+ *  that can't be used. */
+export function cleanReminderSettings(raw: unknown, onLost: () => void = () => {}): ReminderSettings {
+  if (raw != null && (typeof raw !== 'object' || Array.isArray(raw))) onLost();
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const hour = r.notifyHour;
+  const dateReminders = cleanDateReminder(r.dateReminders);
+  const used: ReminderSettings = {
+    ...(Number.isInteger(hour) && (hour as number) >= 0 && (hour as number) <= 23 ? { notifyHour: hour as number } : {}),
+    ...(dateReminders ? { dateReminders } : {}),
+    ...(typeof r.birthdayReminders === 'boolean' ? { birthdayReminders: r.birthdayReminders } : {}),
+  };
+  for (const key of Object.keys(r)) if (r[key] != null && !(key in used)) onLost();
+  return used;
+}
+
+/** Use a backup's settings where nothing has been chosen on this phone. Returns
+ *  the ones that were saved (the setters keep quiet when they can't save). The
+ *  caller re-arms reminders afterwards. */
+export async function restoreReminderSettings(saved: ReminderSettings): Promise<ReminderSettings> {
+  const { notifyHour, dateReminders, birthdayReminders } = saved;
+  const used: ReminderSettings = {};
+  try {
+    if (notifyHour != null && !(await isChosen(NOTIFY_HOUR_KEY))) {
+      await setNotifyHour(notifyHour);
+      if (await isChosen(NOTIFY_HOUR_KEY)) used.notifyHour = notifyHour;
+    }
+    if (dateReminders && !(await isChosen(DATE_REMINDER_KEY))) {
+      await setDateReminderRule(dateReminders);
+      if (await isChosen(DATE_REMINDER_KEY)) used.dateReminders = dateReminders;
+    }
+    if (birthdayReminders != null && !(await isChosen(BIRTHDAY_REMINDERS_KEY))) {
+      await setBirthdayRemindersEnabled(birthdayReminders);
+      if (await isChosen(BIRTHDAY_REMINDERS_KEY)) used.birthdayReminders = birthdayReminders;
+    }
+  } catch {
+    // The people are already saved; the settings can be picked again.
+  }
+  return used;
 }
 
 // ---------- Carrying the old "already notified" marks across ----------
@@ -194,6 +264,7 @@ export function reminderItems(people: Person[], opts: ReminderItemsOptions = {})
   const now = Date.now();
   const first: ReminderItem[] = [];
   const later: Array<{ at: number; item: ReminderItem }> = [];
+  const repeats: Array<() => void> = [];
 
   for (const p of activePeople(people)) {
     const name = p.name.trim();
@@ -202,8 +273,12 @@ export function reminderItems(people: Person[], opts: ReminderItemsOptions = {})
     if (due.dueAt != null && p.cadenceDays != null) {
       const reachOut = { label: name, kindKey: 'reachOut', timing: 'hour' as const };
       first.push({ ...reachOut, id: reachOutItemId(p.id), dueAt: due.dueAt, catchUpWhenOverdue: true });
-      upcomingAfterDue(due.dueAt, now, REACH_OUT_REPEATS, p.cadenceDays, p.cadenceRule).forEach((at, i) =>
-        later.push({ at, item: { ...reachOut, id: `${reachOutItemId(p.id)}:${i + 1}`, dueAt: at } })
+      const { dueAt } = due;
+      const { cadenceDays, cadenceRule } = p;
+      repeats.push(() =>
+        upcomingAfterDue(dueAt, now, REACH_OUT_REPEATS, cadenceDays, cadenceRule).forEach((at, i) =>
+          later.push({ at, item: { ...reachOut, id: `${reachOutItemId(p.id)}:${i + 1}`, dueAt: at } })
+        )
       );
     }
 
@@ -213,8 +288,9 @@ export function reminderItems(people: Person[], opts: ReminderItemsOptions = {})
       const dueAt = nextOccurrence(d, now);
       // Offsets already behind us are skipped, so what's left leads with the
       // next reminder that can still arrive.
+      const daysLeft = daysUntil(dueAt, now);
       const offsets = reminderOffsets(d.reminder ?? opts.dateRule ?? DEFAULT_DATE_REMINDER).filter(
-        (lead) => daysUntil(dueAt, now) >= lead
+        (lead) => daysLeft >= lead
       );
       offsets.forEach((leadDays, i) => {
         const item: ReminderItem = {
@@ -233,6 +309,9 @@ export function reminderItems(people: Person[], opts: ReminderItemsOptions = {})
   }
 
   const room = Math.max(0, MAX_ARMED_REMINDERS - first.length);
+  // Working out repeats walks the calendar from the last catch-up, which is slow
+  // when that was long ago. With no room for them there's no need to.
+  if (room > 0) for (const add of repeats) add();
   return [...first, ...later.sort((a, b) => a.at - b.at).slice(0, room).map((l) => l.item)];
 }
 

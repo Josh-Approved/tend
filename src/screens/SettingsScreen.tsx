@@ -16,6 +16,8 @@ import { usePeopleStore } from '../store/people';
 import { useConversationsStore } from '../store/conversations';
 import { useMeStore } from '../store/me';
 import { exportData, pickAndParseData } from '../lib/transfer';
+import { restoreBackup } from '../store/restore';
+import { restoreMessage } from '../lib/restoreMessage';
 import {
   getBirthdayRemindersEnabled,
   setBirthdayRemindersEnabled,
@@ -56,19 +58,19 @@ export default function SettingsScreen({ navigation }: Props) {
   const people = usePeopleStore((st) => st.people);
   const importPeople = usePeopleStore((st) => st.importPeople);
   const conversations = useConversationsStore((st) => st.conversations);
-  const importConversations = useConversationsStore((st) => st.importConversations);
   const me = useMeStore((st) => st.profile);
-  const importMe = useMeStore((st) => st.importProfile);
   const [status, setStatus] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [tipVisible, setTipVisible] = useState(false);
-  // Birthday reminders default ON; read the stored value once on mount.
+  // Counts backups restored: one can bring the three settings below with it.
+  const [restores, setRestores] = useState(0);
+  // Birthday reminders default ON; read the stored value.
   const [birthdayReminders, setBirthdayReminders] = useState(true);
   // First / again timing for every birthday and important date.
-  const [dateRule, setDateRule] = useDateReminderRule();
+  const [dateRule, setDateRule] = useDateReminderRule(restores);
   const [dateRuleOpen, setDateRuleOpen] = useState(false);
   // One app-wide hour for every reminder.
-  const [notifyHour, pickNotifyHour] = useNotifyHour();
+  const [notifyHour, pickNotifyHour] = useNotifyHour(restores);
   const [notifyTimeOpen, setNotifyTimeOpen] = useState(false);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function SettingsScreen({ navigation }: Props) {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [restores]);
 
   const onToggleBirthdayReminders = useCallback(
     (next: boolean) => {
@@ -102,22 +104,31 @@ export default function SettingsScreen({ navigation }: Props) {
   );
 
   const onExport = useCallback(() => {
+    // Anything saved that couldn't be loaded would be missing from the file.
+    if ([usePeopleStore, useConversationsStore, useMeStore].some((store) => store.getState().loadFailed)) {
+      setStatus(t('settings.couldntExport'));
+      return;
+    }
     exportData(people, conversations, me).catch(() => setStatus(t('settings.couldntExport')));
   }, [people, conversations, me]);
 
   const onImport = useCallback(async () => {
     try {
-      const { people: ppl, conversations: convs, me: meImp } = await pickAndParseData();
-      const n = importPeople(ppl) + importConversations(convs) + importMe(meImp);
-      if (n === 0) {
-        setStatus(t('settings.nothingImported'));
+      const file = await pickAndParseData();
+      if (file.status !== 'ok') {
+        setStatus(t(file.status === 'cancelled' ? 'settings.nothingImported' : 'settings.couldntRead'));
         return;
       }
-      setStatus(t('data.imported', { count: n }));
+      try {
+        setStatus(restoreMessage(await restoreBackup(file.backup)));
+        setRestores((n) => n + 1);
+      } catch {
+        setStatus(t('restore.couldntSave'));
+      }
     } catch {
       setStatus(t('settings.couldntRead'));
     }
-  }, [importPeople, importConversations, importMe]);
+  }, []);
 
   return (
     <SafeAreaView style={s.safe} edges={['top', 'left', 'right', 'bottom']}>

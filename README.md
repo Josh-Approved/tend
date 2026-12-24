@@ -10,7 +10,7 @@ Each person gets their own page: notes, how you met, important dates, what they 
 
 Have the Conversation is a quiet space to prepare for a hard, honest talk before you have it: an apology, a hurt, something you've been holding back. Me is a short manual about yourself, in your own words (how you communicate, handle conflict, want support), that you can share with someone who loves you when you're ready.
 
-Add people one at a time, or pick them from your contacts. Nothing is imported in bulk. You choose who. Export everything as a file whenever you want, to back it up or move to a new phone, and import it back in.
+Add people one at a time, or pick them from your contacts. Nothing is imported in bulk. You choose who. You can also export what you've written as a file. The file isn't encrypted.
 
 ## Who it's for
 
@@ -35,7 +35,11 @@ Requires Node and the Expo tooling (plus Xcode for the iOS simulator, or Android
 
 ## Privacy
 
-Your data stays with you: everything you write lives on your phone. No accounts, no tracking, no analytics. See [PRIVACY.md](PRIVACY.md).
+What you write is stored on your phone, and the app never sends it to us. It can also be in your phone's own backup and in files you export, which aren't encrypted. No accounts, no ads, and we don't track what you do.
+
+One thing to know: **version 1.0.5 and earlier check for updates each time they start.** That goes to Expo, which makes the update tool, with a random ID for your copy of the app and, if the last start failed, part of the error message. Later versions don't contact Expo.
+
+[PRIVACY.md](PRIVACY.md) has the rest, including the other companies involved.
 
 ## License
 

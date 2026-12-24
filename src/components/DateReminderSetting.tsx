@@ -17,7 +17,7 @@ import { t } from '../i18n';
 import { useTheme, space } from '../theme';
 
 /** The stored rule + a setter that persists and reschedules. */
-export function useDateReminderRule(): [DateReminderRule, (next: DateReminderRule) => void] {
+export function useDateReminderRule(revision = 0): [DateReminderRule, (next: DateReminderRule) => void] {
   const [rule, setRule] = useState<DateReminderRule>(DEFAULT_DATE_REMINDER);
   useEffect(() => {
     let alive = true;
@@ -29,7 +29,7 @@ export function useDateReminderRule(): [DateReminderRule, (next: DateReminderRul
     return () => {
       alive = false;
     };
-  }, []);
+  }, [revision]);
   const change = (next: DateReminderRule) => {
     setRule(next);
     setDateReminderRule(next)
