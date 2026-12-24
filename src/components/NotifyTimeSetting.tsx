@@ -29,15 +29,16 @@ export function hourText(hour: number): string {
   return formatDate(atHour(Date.now(), hour), { hour: 'numeric', minute: '2-digit' });
 }
 
-/** Current notify hour + a picker that persists and reschedules. */
-export function useNotifyHour(): [number, (h: number) => void] {
+/** Current notify hour + a picker that persists and reschedules. Read again when
+ *  `revision` changes (a restored backup can bring the setting with it). */
+export function useNotifyHour(revision = 0): [number, (h: number) => void] {
   const [hour, setHour] = useState<number>(DEFAULT_NOTIFY_HOUR);
 
   useEffect(() => {
     getNotifyHour()
       .then(setHour)
       .catch(() => {});
-  }, []);
+  }, [revision]);
 
   const pick = (next: number) => {
     setHour(next);

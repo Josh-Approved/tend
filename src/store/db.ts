@@ -8,10 +8,23 @@
  * (the in-memory store is the source of truth); hydrate() is awaited once at start.
  */
 
-import { getDb } from '../storage/kv';
-import type { Person, ImportantDate, Preference, Interaction, PersonalityType } from '../data/person';
+import { getDb, setAppSetting } from '../storage/kv';
+import {
+  type Person,
+  type ImportantDate,
+  type Preference,
+  type Interaction,
+  type PersonalityType,
+  readSavedPerson,
+} from '../data/person';
 import { cleanRule } from '../data/cadence';
-import type { Conversation, ConversationFlavor, ConversationStatus } from '../data/conversation';
+import {
+  type Conversation,
+  type ConversationFlavor,
+  type ConversationStatus,
+  readSavedConversation,
+} from '../data/conversation';
+import { logWarn } from '../feedback/log';
 
 // Memoize the in-flight PROMISE, not a resolved flag: hydration (people),
 // the conversation list and the shell's settings read all reach for the
@@ -21,6 +34,27 @@ import type { Conversation, ConversationFlavor, ConversationStatus } from '../da
 // leave the people list empty for the rest of the process, with a retry that
 // can never succeed.
 let _ready: Promise<void> | null = null;
+
+/**
+ * Read saved rows one at a time, so one that's damaged can't hide the rest. It
+ * is left out of the app and left alone on disk, where it can still be rescued.
+ */
+function readRows<R, T>(what: string, rows: R[], read: (row: R) => T | null): T[] {
+  const out: T[] = [];
+  let unreadable = 0;
+  for (const row of rows) {
+    let record: T | null = null;
+    try {
+      record = read(row);
+    } catch {
+      // Counted below. The error itself can quote what someone wrote.
+    }
+    if (record) out.push(record);
+    else unreadable += 1;
+  }
+  if (unreadable > 0) logWarn(what, 'saved records could not be read, left on disk', { count: unreadable });
+  return out;
+}
 
 async function ensureTable(): Promise<void> {
   if (_ready) return _ready;
@@ -83,9 +117,9 @@ interface PersonRow {
   updatedAt: number;
 }
 
-function rowToPerson(row: PersonRow): Person {
+function rowToPerson(row: PersonRow): Person | null {
   const rule = row.cadenceRule ? cleanRule(JSON.parse(row.cadenceRule)) : null;
-  return {
+  return readSavedPerson({
     id: row.id,
     name: row.name,
     cadenceDays: row.cadenceDays ?? null,
@@ -100,21 +134,24 @@ function rowToPerson(row: PersonRow): Person {
     interactions: row.interactions ? (JSON.parse(row.interactions) as Interaction[]) : [],
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-  };
+  });
 }
 
 export async function loadAllPeople(): Promise<Person[]> {
   await ensureTable();
   const db = await getDb();
   const rows = await db.getAllAsync<PersonRow>('SELECT * FROM people ORDER BY updatedAt DESC');
-  return rows.map(rowToPerson);
+  return readRows('people', rows, rowToPerson);
 }
 
-export async function savePerson(person: Person): Promise<void> {
+/** `INSERT` refuses an id that's already saved; the default replaces it. */
+type Write = 'INSERT' | 'INSERT OR REPLACE';
+
+export async function savePerson(person: Person, write: Write = 'INSERT OR REPLACE'): Promise<void> {
   await ensureTable();
   const db = await getDb();
   await db.runAsync(
-    `INSERT OR REPLACE INTO people
+    `${write} INTO people
       (id, name, cadenceDays, cadenceRule, cadenceSince, lastContactedAt, notes, howWeMet, importantDates, preferences, personalityTypes, interactions, createdAt, updatedAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
@@ -193,8 +230,8 @@ interface ConversationRow {
   hadAt: number | null;
 }
 
-function rowToConversation(row: ConversationRow): Conversation {
-  return {
+function rowToConversation(row: ConversationRow): Conversation | null {
+  return readSavedConversation({
     id: row.id,
     personId: row.personId ?? null,
     personName: row.personName,
@@ -209,21 +246,21 @@ function rowToConversation(row: ConversationRow): Conversation {
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     hadAt: row.hadAt ?? null,
-  };
+  });
 }
 
 export async function loadAllConversations(): Promise<Conversation[]> {
   await ensureConversationsTable();
   const db = await getDb();
   const rows = await db.getAllAsync<ConversationRow>('SELECT * FROM conversations ORDER BY updatedAt DESC');
-  return rows.map(rowToConversation);
+  return readRows('conversations', rows, rowToConversation);
 }
 
-export async function saveConversation(c: Conversation): Promise<void> {
+export async function saveConversation(c: Conversation, write: Write = 'INSERT OR REPLACE'): Promise<void> {
   await ensureConversationsTable();
   const db = await getDb();
   await db.runAsync(
-    `INSERT OR REPLACE INTO conversations
+    `${write} INTO conversations
       (id, personId, personName, flavor, topic, story, impact, hope, flavorFields, status, reflection, createdAt, updatedAt, hadAt)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
@@ -249,4 +286,43 @@ export async function deleteConversationFromDb(id: string): Promise<void> {
   await ensureConversationsTable();
   const db = await getDb();
   await db.runAsync('DELETE FROM conversations WHERE id = ?', [id]);
+}
+
+// ---------- Restoring a backup ----------
+
+/** Every id in the database, including records the app can't read. */
+export async function savedIds(): Promise<Set<string>> {
+  await ensureTable();
+  await ensureConversationsTable();
+  const db = await getDb();
+  const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM people UNION SELECT id FROM conversations');
+  return new Set(rows.map((r) => r.id));
+}
+
+/**
+ * Save what a backup adds, all of it or none of it. Plain INSERTs, so whatever
+ * the caller got wrong, a record that's already saved can't be written over. A
+ * deleted record that's back is no longer deleted, so its marker goes.
+ */
+export async function saveRestored(
+  people: Person[],
+  conversations: Conversation[],
+  relink: ReadonlyMap<string, string>,
+  /** Anything in app settings that has to be saved along with them. */
+  settings: Record<string, string> = {}
+): Promise<void> {
+  await ensureTable();
+  await ensureConversationsTable();
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    for (const p of people) await savePerson(p, 'INSERT');
+    for (const c of conversations) await saveConversation(c, 'INSERT');
+    for (const [id, personId] of relink) {
+      await db.runAsync('UPDATE conversations SET personId = ? WHERE id = ?', [personId, id]);
+    }
+    for (const [key, value] of Object.entries(settings)) await setAppSetting(key, value);
+    for (const { id } of [...people, ...conversations]) {
+      await db.runAsync('DELETE FROM tombstones WHERE id = ?', [id]);
+    }
+  });
 }

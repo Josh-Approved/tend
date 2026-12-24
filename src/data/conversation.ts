@@ -2,8 +2,9 @@
  * Domain model for "Have the Conversation" (HTC) — a hard, honest conversation
  * you need to have with someone, and the simple framework that helps you prepare
  * for it. THIS IS APP-OWNED TRUST CORE: pure (no expo / RN imports) so jest tests
- * it directly (src/data/__tests__/conversation.test.ts), and lib/transfer.ts
- * reuses `sanitizeImportedConversation` for additive backup import.
+ * it directly (src/data/__tests__/conversation.test.ts).
+ * `sanitizeImportedConversation` reads one out of a backup file;
+ * `readSavedConversation` reads one off this phone.
  *
  * The thesis: intimacy stalls when something is big enough to put distance
  * between two people but hard enough that you hold it in. Naming it and planning
@@ -17,6 +18,7 @@
  */
 
 import { makeId } from '../lib/id';
+import { isTime, type OnLost } from './person';
 
 /** The kinds of conversation HTC facilitates. 'open' is the generic default. */
 export type ConversationFlavor =
@@ -122,47 +124,72 @@ export function conversationDisplayName(c: Conversation, fallback: string): stri
 }
 
 /**
- * Coerce one untrusted parsed object into a safe Conversation for additive import
- * (canon § Backup Layer 3). Fresh id so an import never clobbers existing data;
- * unknown shapes are skipped, not crashed on. Pure — unit-tested.
+ * One conversation from a backup file, made safe, or null if it isn't one.
+ * Always under a fresh id; ./restore decides when the id in the file can be
+ * kept, and which person it belongs to on this phone. Nothing is shortened, and
+ * `onLost` is called for anything that had to be left out (see ./person). Pure.
  */
-export function sanitizeImportedConversation(raw: unknown): Conversation | null {
+export function sanitizeImportedConversation(raw: unknown, onLost: OnLost = () => {}): Conversation | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   // A conversation with nothing in it isn't worth importing.
-  const hasText =
-    typeof r.topic === 'string' ||
-    typeof r.personName === 'string' ||
-    typeof r.story === 'string';
-  if (!hasText) return null;
+  if (![r.topic, r.personName, r.story].some((v) => typeof v === 'string')) return null;
 
-  const flavor: ConversationFlavor = CONVERSATION_FLAVORS.includes(r.flavor as ConversationFlavor)
-    ? (r.flavor as ConversationFlavor)
-    : 'open';
+  const text = (value: unknown): string => {
+    if (typeof value === 'string') return value;
+    if (value != null) onLost();
+    return '';
+  };
+  const time = (value: unknown): number | null => {
+    if (isTime(value)) return value;
+    if (value != null) onLost();
+    return null;
+  };
 
   const flavorFields: Record<string, string> = {};
   if (r.flavorFields && typeof r.flavorFields === 'object') {
-    for (const [k, v] of Object.entries(r.flavorFields as Record<string, unknown>)) {
+    for (const [k, v] of Object.entries(r.flavorFields)) {
       if (typeof v === 'string') flavorFields[k] = v;
+      else if (v != null) onLost();
     }
-  }
+  } else if (r.flavorFields != null) onLost();
 
-  const base = makeConversation(
-    typeof r.personId === 'string' ? r.personId : null,
-    typeof r.personName === 'string' ? r.personName : '',
-    flavor
-  );
+  const known = CONVERSATION_FLAVORS.includes(r.flavor as ConversationFlavor);
+  if (!known && r.flavor != null) onLost();
   const status: ConversationStatus = r.status === 'had' ? 'had' : 'open';
+  if (r.status != null && r.status !== status) onLost();
 
+  const base = makeConversation();
+  const createdAt = time(r.createdAt) ?? base.createdAt;
+  const updatedAt = time(r.updatedAt) ?? createdAt;
+  const hadAt = time(r.hadAt);
   return {
     ...base,
-    topic: typeof r.topic === 'string' ? r.topic : '',
-    story: typeof r.story === 'string' ? r.story : '',
-    impact: typeof r.impact === 'string' ? r.impact : '',
-    hope: typeof r.hope === 'string' ? r.hope : '',
+    personId: text(r.personId) || null,
+    personName: text(r.personName),
+    flavor: known ? (r.flavor as ConversationFlavor) : 'open',
+    topic: text(r.topic),
+    story: text(r.story),
+    impact: text(r.impact),
+    hope: text(r.hope),
     flavorFields,
     status,
-    reflection: typeof r.reflection === 'string' ? r.reflection : '',
-    hadAt: status === 'had' && typeof r.hadAt === 'number' ? r.hadAt : status === 'had' ? base.createdAt : null,
+    reflection: text(r.reflection),
+    createdAt,
+    updatedAt,
+    hadAt: status === 'had' ? hadAt ?? updatedAt : null,
+  };
+}
+
+/** One conversation as saved on this phone, or null if it can't be read. What
+ *  was saved comes back exactly as it was. */
+export function readSavedConversation(raw: Conversation): Conversation | null {
+  const { id, personName, topic, story, impact, hope, reflection, flavorFields } = raw;
+  if (!id || !flavorFields || typeof flavorFields !== 'object') return null;
+  if (![personName, topic, story, impact, hope, reflection, ...Object.values(flavorFields)].every((v) => typeof v === 'string')) return null;
+  return {
+    ...raw,
+    flavor: CONVERSATION_FLAVORS.includes(raw.flavor) ? raw.flavor : 'open',
+    hadAt: isTime(raw.hadAt) ? raw.hadAt : null,
   };
 }

@@ -64,30 +64,47 @@ export function composeManualText(
 
 /** Coerce an untrusted parsed object into a safe MeProfile for additive import —
  *  only known prompt keys with string values survive. Pure. */
-export function sanitizeImportedMe(raw: unknown): MeProfile {
+export function sanitizeImportedMe(raw: unknown, onLost: () => void = () => {}): MeProfile {
   const out: MeProfile = {};
-  if (!raw || typeof raw !== 'object') return out;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    if (raw != null) onLost();
+    return out;
+  }
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-    if (PROMPT_KEYS.has(k) && typeof v === 'string' && v.trim()) out[k] = v;
+    if (PROMPT_KEYS.has(k) && typeof v === 'string') {
+      if (v.trim()) out[k] = v;
+    } else if (v != null) onLost();
   }
   return out;
 }
 
+/** The profile as saved on this phone: every answer as it was, whatever its key. */
+export function readSavedMe(raw: unknown): MeProfile {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'string')) as MeProfile;
+}
+
 /**
  * Additive merge: fill only the fields that are currently empty (never clobber
- * what you've already written). Returns the merged profile + how many fields were
- * newly filled. Pure.
+ * what you've already written). Returns the merged profile, how many fields were
+ * newly filled, and how many say something different here and were left. Pure.
  */
-export function mergeMeProfile(current: MeProfile, incoming: MeProfile): { profile: MeProfile; added: number } {
+export function mergeMeProfile(
+  current: MeProfile,
+  incoming: MeProfile
+): { profile: MeProfile; added: number; different: number } {
   const profile: MeProfile = { ...current };
   let added = 0;
+  let different = 0;
   for (const p of ME_PROMPTS) {
     const has = (current[p.key] ?? '').trim();
     const inc = (incoming[p.key] ?? '').trim();
     if (!has && inc) {
       profile[p.key] = incoming[p.key];
       added += 1;
+    } else if (has && inc && has !== inc) {
+      different += 1;
     }
   }
-  return { profile, added };
+  return { profile, added, different };
 }

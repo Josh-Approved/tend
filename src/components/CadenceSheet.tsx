@@ -39,10 +39,11 @@ const weekdayName = (d: number, width: 'short' | 'long') =>
 
 /** "Every 3 weeks", "Every week · Sun, Wed", "Every 2 months · day 15". */
 export function cadenceLabel({ days, rule }: Cadence): string {
+  if (days == null || days <= 0) return t('cadence.none'); // what dueStatus makes of it
   if (!rule) {
     const preset = CADENCE_PRESETS.find((p) => p.days === days);
     if (preset) return t(`cadence.${preset.key}`);
-    return t('cadence.everyN.day', { count: days ?? 0 }); // an imported odd number
+    return t('cadence.everyN.day', { count: days }); // an imported odd number
   }
   const base = rule.every === 1 ? t(`cadence.every1.${rule.unit}`) : t(`cadence.everyN.${rule.unit}`, { count: rule.every });
   if (rule.weekdays?.length) {
@@ -56,7 +57,7 @@ export function cadenceLabel({ days, rule }: Cadence): string {
 /** A starting point for "Custom" that matches what's already set. */
 function draftFrom({ days, rule }: Cadence): CadenceRule {
   if (rule) return rule;
-  const unit = [...CADENCE_UNITS].reverse().find((u) => days != null && days % UNIT_DAYS[u] === 0);
+  const unit = [...CADENCE_UNITS].reverse().find((u) => days != null && days > 0 && days % UNIT_DAYS[u] === 0);
   return unit && days ? { every: Math.min(MAX_EVERY, days / UNIT_DAYS[unit]), unit } : { every: 3, unit: 'week' };
 }
 

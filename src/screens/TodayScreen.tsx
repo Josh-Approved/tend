@@ -19,6 +19,7 @@ import TipJarSheet from '../components/TipJarSheet';
 import { TIP_PRODUCT_IDS } from '../constants/tipProducts';
 import { TIP_JAR_ENABLED } from '../lib/links';
 import { t } from '../i18n';
+import { useBigText } from '../lib/useBigText';
 import {
   useTheme,
   fontFamily,
@@ -43,6 +44,7 @@ function reachSubline(person: Person, now: number): string {
 export default function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
   const { c } = useTheme();
   const s = makeStyles(c);
+  const bigText = useBigText();
   const people = usePeopleStore((st) => st.people);
   const logContact = usePeopleStore((st) => st.logContact);
   const onReachedOut = (personId: string) => {
@@ -63,32 +65,51 @@ export default function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
     onContentSizeChange,
   } = usePullRevealFooter();
 
+  const header = (
+    <View style={[s.header, bigText && s.headerBig, bigText && !nothing && s.headerInList]}>
+      <Text style={[s.title, bigText && s.titleBig]} accessibilityRole="header">{t('today.title')}</Text>
+      <Pressable
+        onPress={() => navigation.navigate('Settings')}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('settings.title')}
+        style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+      >
+        <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
+      </Pressable>
+    </View>
+  );
+
+  const empty = (
+    <View style={[s.empty, bigText && s.emptyBig]}>
+      <Text style={s.emptyTitle}>{t('today.caughtUp')}</Text>
+      <Text style={s.emptySub}>{t('today.caughtUpSub')}</Text>
+    </View>
+  );
+
   return (
     <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-      <View style={s.header}>
-        <Text style={s.title} accessibilityRole="header">{t('today.title')}</Text>
-        <Pressable
-          onPress={() => navigation.navigate('Settings')}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('settings.title')}
-          style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
-        >
-          <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
-        </Pressable>
-      </View>
+      {!bigText && header}
 
       {nothing ? (
-        <>
-          <View style={s.empty}>
-            <Text style={s.emptyTitle}>{t('today.caughtUp')}</Text>
-            <Text style={s.emptySub}>{t('today.caughtUpSub')}</Text>
-          </View>
-          <FundingFooter onSupport={onSupport} />
-        </>
+        // At the largest sizes the empty state can be taller than the screen,
+        // so it scrolls, header included.
+        bigText ? (
+          <ScrollView testID="today-list" style={s.scroll} contentContainerStyle={{ flexGrow: 1 }}>
+            {header}
+            {empty}
+            <FundingFooter onSupport={onSupport} />
+          </ScrollView>
+        ) : (
+          <>
+            {empty}
+            <FundingFooter onSupport={onSupport} />
+          </>
+        )
       ) : (
         <GestureDetector gesture={gesture}>
         <ScrollView
+          testID="today-list"
           style={s.scroll}
           contentContainerStyle={s.content}
           onScroll={pullToReveal ? onScrollJS : undefined}
@@ -98,6 +119,7 @@ export default function TodayScreen({ navigation }: TabScreenProps<'Today'>) {
           onLayout={onScrollViewLayout}
           onContentSizeChange={onContentSizeChange}
         >
+          {bigText ? header : null}
           {actionable.length > 0 && (
             <>
               <Text style={s.sectionLabel} accessibilityRole="header">{t('today.reachOut')}</Text>
@@ -188,6 +210,12 @@ function makeStyles(c: Colors) {
     },
     title: { ...ty.md, fontFamily: fontFamily.sansSemibold, color: c.fg },
     iconBtn: { width: target.min, height: target.min, alignItems: 'center', justifyContent: 'center' },
+    headerBig: { flexWrap: 'wrap' },
+    // A list with rows in it already pads its sides.
+    headerInList: { paddingHorizontal: 0 },
+    titleBig: { width: '100%' },
+    // Inside a scroll view it has to take its own height, not share what's left.
+    emptyBig: { flex: 0, flexGrow: 1, paddingVertical: space.s5 },
     scroll: { flex: 1 },
     // flexGrow lets short content fill the screen so the footer rests at the
     // BOTTOM of the scroll; over-pull past it reveals the wordmark.

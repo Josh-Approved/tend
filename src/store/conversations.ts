@@ -26,6 +26,8 @@ type EditableField = 'personName' | 'topic' | 'story' | 'impact' | 'hope' | 'ref
 interface ConversationsState {
   conversations: Conversation[];
   hydrated: boolean;
+  /** The database couldn't be read, so an empty list doesn't mean none. */
+  loadFailed: boolean;
   hydrate: () => Promise<void>;
 
   createConversation: (personId?: string | null, personName?: string, flavor?: ConversationFlavor) => string;
@@ -37,7 +39,9 @@ interface ConversationsState {
   markHad: (id: string) => void;
   reopen: (id: string) => void;
   deleteConversation: (id: string) => void;
-  importConversations: (incoming: Conversation[]) => number;
+  /** Conversations from a backup, already saved by ./restore. `relink` gives
+   *  ones already here back to the person they belong to. */
+  showRestored: (restored: Conversation[], relink: ReadonlyMap<string, string>) => void;
 }
 
 function persist(c: Conversation): void {
@@ -60,6 +64,7 @@ export const useConversationsStore = create<ConversationsState>()((set, get) => 
   return {
     conversations: [],
     hydrated: false,
+    loadFailed: false,
 
     hydrate: async () => {
       try {
@@ -67,16 +72,16 @@ export const useConversationsStore = create<ConversationsState>()((set, get) => 
         if (QA_MODE && loaded.length === 0) {
           // Link a couple to the already-seeded people for a realistic demo.
           const seeded = qaConversations(usePeopleStore.getState().people);
-          set({ conversations: seeded, hydrated: true });
+          set({ conversations: seeded, hydrated: true, loadFailed: false });
           for (const c of seeded) persist(c);
         } else {
           logEvent('conversations', 'hydrated', { conversations: loaded.length });
-          set({ conversations: loaded, hydrated: true });
+          set({ conversations: loaded, hydrated: true, loadFailed: false });
         }
       } catch (err) {
         logError('conversations', err, { during: 'hydrate' });
         console.warn('conversations: failed to load from disk', err);
-        set({ hydrated: true });
+        set({ hydrated: true, loadFailed: true });
       }
     },
 
@@ -119,11 +124,15 @@ export const useConversationsStore = create<ConversationsState>()((set, get) => 
       putTombstone(id, Date.now()).catch(() => {});
     },
 
-    importConversations: (incoming) => {
-      if (incoming.length === 0) return 0;
-      set((s) => ({ conversations: [...incoming, ...s.conversations] }));
-      for (const c of incoming) persist(c);
-      return incoming.length;
+    showRestored: (restored, relink) => {
+      set((s) => {
+        const here = new Set(s.conversations.map((c) => c.id));
+        const linked = s.conversations.map((c) => {
+          const personId = relink.get(c.id);
+          return personId ? { ...c, personId } : c;
+        });
+        return { conversations: [...restored.filter((c) => !here.has(c.id)), ...linked] };
+      });
     },
   };
 });

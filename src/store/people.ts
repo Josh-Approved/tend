@@ -38,6 +38,8 @@ import { qaPeople } from '../qa/fixtures';
 interface PeopleState {
   people: Person[];
   hydrated: boolean;
+  /** The database couldn't be read, so an empty list doesn't mean nobody. */
+  loadFailed: boolean;
   hydrate: () => Promise<void>;
 
   createPerson: (name?: string) => string;
@@ -58,7 +60,10 @@ interface PeopleState {
   removePreference: (id: string, prefId: string) => void;
   setPersonalityType: (id: string, framework: PersonalityFramework, value: string | null) => void;
   deletePerson: (id: string) => void;
+  /** People picked from the phone's contacts. */
   importPeople: (incoming: Person[]) => number;
+  /** People from a backup, already saved by ./restore. */
+  showRestored: (restored: Person[]) => void;
 }
 
 function persist(person: Person): void {
@@ -90,21 +95,22 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
   return {
     people: [],
     hydrated: false,
+    loadFailed: false,
 
     hydrate: async () => {
       try {
         const loaded = await loadAllPeople();
         if (QA_MODE && loaded.length === 0) {
-          set({ people: qaPeople(), hydrated: true });
+          set({ people: qaPeople(), hydrated: true, loadFailed: false });
         } else {
           // The count that answers "I opened it and everyone was gone".
           logEvent('people', 'hydrated', { people: loaded.length });
-          set({ people: loaded, hydrated: true });
+          set({ people: loaded, hydrated: true, loadFailed: false });
         }
       } catch (err) {
         logError('people', err, { during: 'hydrate' });
         console.warn('people: failed to load from disk', err);
-        set({ hydrated: true });
+        set({ hydrated: true, loadFailed: true });
       }
       syncNotifications();
     },
@@ -254,9 +260,10 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
     },
 
     importPeople: (incoming) => {
-      // Dedupe against the people we already have so re-running an import (or
-      // importing a contact list with someone already tracked) never doubles
-      // anyone. Return the count ACTUALLY added so the UI can speak the truth.
+      // Skip names we already have, so picking someone from contacts who is
+      // already tracked never doubles them. Contacts only: a backup can hold two
+      // people with one name, and goes through ./restore instead. Return the
+      // count ACTUALLY added so the UI can speak the truth.
       const toAdd = dedupePeopleByName(get().people, incoming);
       if (toAdd.length === 0) return 0;
       set((s) => ({ people: [...toAdd, ...s.people] }));
@@ -268,6 +275,18 @@ export const usePeopleStore = create<PeopleState>()((set, get) => {
       if (broughtDates) optIn();
       else syncNotifications();
       return toAdd.length;
+    },
+
+    showRestored: (restored) => {
+      set((s) => {
+        const here = new Set(s.people.map((p) => p.id));
+        return { people: [...restored.filter((p) => !here.has(p.id)), ...s.people] };
+      });
+      // On a new phone nothing has asked to send notifications yet, so without
+      // the question every reminder in the backup would come back silent. The
+      // scheduler only asks when there is a reminder to arm.
+      if (restored.some((p) => p.cadenceDays != null || p.importantDates.length > 0)) optIn();
+      else syncNotifications();
     },
   };
 });

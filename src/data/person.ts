@@ -2,8 +2,8 @@
  * Domain model for Relationships: a person you want to keep up with, the practical memory
  * you keep about them, and the history of your catch-ups. THIS IS THE APP'S OWN
  * CODE (the trust core) — kept pure (no expo / RN imports) so jest-expo tests it
- * directly (src/data/__tests__/person.test.ts), and lib/transfer.ts reuses
- * `sanitizeImportedPerson` for additive import.
+ * directly (src/data/__tests__/person.test.ts). `sanitizeImportedPerson` reads a
+ * person out of a backup file; `readSavedPerson` reads one off this phone.
  *
  * The load-bearing logic is `dueStatus` ("who should I reach out to, and how does
  * that read?") and `upcomingDates` (birthdays/anniversaries coming up). Both pure
@@ -16,7 +16,7 @@
  */
 
 import { makeId } from '../lib/id';
-import { cleanRule, dueAfter, type CadenceRule } from './cadence';
+import { approxDays, cleanRule, dueAfter, type CadenceRule } from './cadence';
 import { cleanDateChoice, type DateReminderChoice } from './dateReminder';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -353,82 +353,153 @@ export function upcomingDates(people: Person[], now: number, withinDays = UPCOMI
   return out.sort((a, b) => a.days - b.days);
 }
 
+// ---------- Reading a person back, from a backup file or this phone ----------
+//
+// THE RULE for everything below: leave out only what the app can't work with
+// (it would throw, or draw nothing). Never shorten, tidy or drop anything else,
+// however odd it looks: someone may have written it. The one exception is spaces
+// around a name, which adding a person has always taken off.
+
+/** Called for each thing in a file that had to be left out or guessed at, so the
+ *  person can be told that some of it is missing. */
+export type OnLost = () => void;
+
+const isObject = (raw: unknown): raw is Record<string, unknown> => !!raw && typeof raw === 'object';
+
+/** A moment the date maths can use, with room to add the longest gap below. */
+export function isTime(raw: unknown): raw is number {
+  return typeof raw === 'number' && Math.abs(raw) <= 4e15;
+}
+
+/** Days between catch-ups, if the date maths can use them (up to 100,000 years;
+ *  zero or less means no reminder). A custom rule says how long it is, so it can
+ *  stand in for a number that can't be used. */
+function cadenceDaysFrom(raw: unknown, rule: CadenceRule | null | undefined): number | null {
+  if (typeof raw === 'number' && Math.abs(raw) <= 36_500_000) return raw;
+  return raw != null && rule ? approxDays(rule) : null;
+}
+
+/** Month and day numbers that make some date. Not isRealMonthDay: "April 31"
+ *  can be on file, and the calendar reads it as May 1. */
+function makesADate(month: unknown, day: unknown): boolean {
+  return typeof month === 'number' && typeof day === 'number' && !Number.isNaN(new Date(2000, month - 1, day).getTime());
+}
+
 /**
- * Coerce one untrusted parsed object into a safe Person for additive import
- * (canon § Backup Layer 3). Fresh ids so an import never clobbers existing data;
- * unknown shapes are skipped, not crashed on. Pure — unit-tested.
+ * One person from a backup file, made safe, or null if it isn't one. Always
+ * under a fresh id, so nothing here can collide with someone already on the
+ * phone; ./restore decides when the id in the file can be kept. Pure.
  */
-export function sanitizeImportedPerson(raw: unknown): Person | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Record<string, unknown>;
-  if (typeof r.name !== 'string') return null;
-  const base = makePerson(r.name);
+export function sanitizeImportedPerson(raw: unknown, onLost: OnLost = () => {}): Person | null {
+  if (!isObject(raw) || typeof raw.name !== 'string') return null;
+  const r = raw;
+
+  /** The value if it's usable; otherwise nothing, and noted if there was one. */
+  const pick = <T>(value: unknown, ok: (v: unknown) => v is T): T | undefined => {
+    if (ok(value)) return value;
+    if (value != null) onLost();
+    return undefined;
+  };
+  const isText = (v: unknown): v is string => typeof v === 'string';
+  const isNumber = (v: unknown): v is number => Number.isFinite(v);
+  const list = (value: unknown): unknown[] => pick(value, Array.isArray) ?? [];
 
   const importantDates: ImportantDate[] = [];
-  if (Array.isArray(r.importantDates)) {
-    for (const d of r.importantDates as unknown[]) {
-      if (!d || typeof d !== 'object') continue;
-      const o = d as Record<string, unknown>;
-      if (typeof o.month !== 'number' || typeof o.day !== 'number') continue;
-      const date = makeImportantDate(
-        typeof o.label === 'string' ? o.label : 'Date',
-        o.month,
-        o.day,
-        typeof o.year === 'number' ? o.year : undefined
-      );
-      const reminder = cleanDateChoice(o.reminder);
-      importantDates.push(reminder ? { ...date, reminder } : date);
+  for (const o of list(r.importantDates)) {
+    if (!isObject(o) || !makesADate(o.month, o.day)) {
+      onLost();
+      continue;
     }
+    const label = pick(o.label, isText) ?? '';
+    const date = makeImportantDate(label, o.month as number, o.day as number, pick(o.year, isNumber));
+    if (label.trim()) date.label = label;
+    const reminder = cleanDateChoice(o.reminder);
+    if (!reminder && o.reminder != null) onLost();
+    importantDates.push(reminder ? { ...date, reminder } : date);
   }
 
   const preferences: Preference[] = [];
-  if (Array.isArray(r.preferences)) {
-    for (const p of r.preferences as unknown[]) {
-      if (!p || typeof p !== 'object') continue;
-      const o = p as Record<string, unknown>;
-      if (typeof o.text !== 'string') continue;
-      const kind: PreferenceKind = o.kind === 'dislike' || o.kind === 'gift' ? o.kind : 'like';
-      preferences.push(makePreference(kind, o.text));
+  for (const o of list(r.preferences)) {
+    if (!isObject(o) || typeof o.text !== 'string') {
+      onLost();
+      continue;
     }
+    const known = o.kind === 'like' || o.kind === 'dislike' || o.kind === 'gift';
+    if (!known) onLost();
+    preferences.push({ ...makePreference(known ? (o.kind as PreferenceKind) : 'like', ''), text: o.text });
   }
 
   const personalityTypes: PersonalityType[] = [];
-  if (Array.isArray(r.personalityTypes)) {
-    for (const pt of r.personalityTypes as unknown[]) {
-      if (!pt || typeof pt !== 'object') continue;
-      const o = pt as Record<string, unknown>;
-      if (typeof o.value !== 'string') continue;
-      if (o.framework !== 'enneagram' && o.framework !== 'attachment') continue;
-      if (personalityTypes.some((x) => x.framework === o.framework)) continue; // one per framework
-      personalityTypes.push({ framework: o.framework, value: o.value });
+  for (const o of list(r.personalityTypes)) {
+    if (
+      !isObject(o) ||
+      typeof o.value !== 'string' ||
+      (o.framework !== 'enneagram' && o.framework !== 'attachment') ||
+      personalityTypes.some((x) => x.framework === o.framework) // one per framework
+    ) {
+      onLost();
+      continue;
     }
+    personalityTypes.push({ framework: o.framework, value: o.value });
   }
 
   const interactions: Interaction[] = [];
-  if (Array.isArray(r.interactions)) {
-    for (const i of r.interactions as unknown[]) {
-      if (!i || typeof i !== 'object') continue;
-      const o = i as Record<string, unknown>;
-      if (typeof o.at !== 'number') continue;
-      const kind: InteractionKind =
-        o.kind === 'text' || o.kind === 'inPerson' || o.kind === 'other' ? o.kind : 'call';
-      interactions.push(makeInteraction(kind, typeof o.note === 'string' ? o.note : undefined, o.at));
+  for (const o of list(r.interactions)) {
+    if (!isObject(o) || !isTime(o.at)) {
+      onLost();
+      continue;
     }
+    const known = INTERACTION_KINDS.includes(o.kind as InteractionKind);
+    if (!known) onLost();
+    const entry = makeInteraction(known ? (o.kind as InteractionKind) : 'call', undefined, o.at);
+    interactions.push({ ...entry, note: pick(o.note, isText) || undefined });
   }
 
-  const cadenceRule = typeof r.cadenceDays === 'number' ? cleanRule(r.cadenceRule) : null;
+  const rule = cleanRule(r.cadenceRule);
+  const cadenceDays = cadenceDaysFrom(r.cadenceDays, rule);
+  const cadenceRule = cadenceDays != null ? rule : null;
+  if (r.cadenceDays != null && cadenceDays !== r.cadenceDays) onLost();
+  if (r.cadenceRule != null && !cadenceRule) onLost();
+  const cadenceSince = pick(r.cadenceSince, isTime);
+  const howWeMet = pick(r.howWeMet, isText);
+  const base = makePerson(raw.name);
+  const createdAt = pick(r.createdAt, isTime) ?? base.createdAt;
 
   return {
     ...base,
-    cadenceDays: typeof r.cadenceDays === 'number' ? r.cadenceDays : null,
+    cadenceDays,
     ...(cadenceRule ? { cadenceRule } : {}),
-    ...(typeof r.cadenceSince === 'number' ? { cadenceSince: r.cadenceSince } : {}),
-    lastContactedAt: typeof r.lastContactedAt === 'number' ? r.lastContactedAt : null,
-    notes: typeof r.notes === 'string' ? r.notes : '',
-    howWeMet: typeof r.howWeMet === 'string' && r.howWeMet.trim() ? r.howWeMet : undefined,
+    ...(cadenceSince != null ? { cadenceSince } : {}),
+    lastContactedAt: pick(r.lastContactedAt, isTime) ?? null,
+    notes: pick(r.notes, isText) ?? '',
+    howWeMet: howWeMet?.trim() ? howWeMet : undefined,
     importantDates,
     preferences,
     personalityTypes,
     interactions,
+    createdAt,
+    updatedAt: pick(r.updatedAt, isTime) ?? createdAt,
+  };
+}
+
+/**
+ * One person as saved on this phone, or null if the record can't be read. What
+ * was saved comes back exactly as it was; only an entry no screen could draw is
+ * left out. The four lists have to be lists: one that isn't is damage, and
+ * showing the person without it would save the loss over the original.
+ */
+export function readSavedPerson(raw: Person): Person | null {
+  if (!isObject(raw) || !raw.id || typeof raw.name !== 'string' || typeof raw.notes !== 'string') return null;
+  const { importantDates, preferences, personalityTypes, interactions, cadenceSince, ...rest } = raw;
+  if (![importantDates, preferences, personalityTypes, interactions].every(Array.isArray)) return null;
+  return {
+    ...rest,
+    ...(isTime(cadenceSince) ? { cadenceSince } : {}),
+    cadenceDays: cadenceDaysFrom(raw.cadenceDays, raw.cadenceRule),
+    lastContactedAt: isTime(raw.lastContactedAt) ? raw.lastContactedAt : null,
+    importantDates: importantDates.filter((d) => isObject(d) && typeof d.label === 'string' && makesADate(d.month, d.day)),
+    preferences: preferences.filter((p) => isObject(p) && typeof p.text === 'string'),
+    personalityTypes: personalityTypes.filter((p) => isObject(p) && typeof p.value === 'string'),
+    interactions: interactions.filter((i) => isObject(i) && isTime(i.at)),
   };
 }
