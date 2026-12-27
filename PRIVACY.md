@@ -25,12 +25,12 @@ Removing a person deletes their page. Conversations you've prepared about them s
 
 ## Other companies involved
 
-- **Expo, in version 1.0.5 and earlier.** Expo makes the update tool built into those versions. Each time they start, they ask Expo's servers whether there's an update. Expo receives your internet address, the app version, whether you're on iPhone or Android, and a random ID created for your copy of the app. If the app failed to start last time, Expo also gets part of the error message. The check isn't used to send what you've written. Expo says it doesn't use this for advertising or combine it with data from other apps. Later versions have the update tool turned off and don't contact Expo.
+- **Expo, for app updates.** Expo makes the update tool built into the app. It lets us send a fix straight to your phone, without waiting for the store. Each time the app starts, it asks Expo's servers whether there's an update. Expo receives your internet address, the app version, whether you're on iPhone or Android, and a random ID created for your copy of the app. If the app failed to start last time, Expo also gets part of the error message. The check isn't used to send what you've written. Expo says it doesn't use this for advertising or combine it with data from other apps. Version 1.0.6 is the one version that doesn't check.
 - **Apple or Google, for tips and ratings.** The app contacts their store when you open Support, to show the tip amounts, and when it asks if you'd like to rate it. They handle any payment or review. We never see your card details.
 
 ## What we hold
 
-We don't have your people, notes or conversations. What we do have is the feedback people email us, and what Apple and Google show every developer (and Expo, for version 1.0.5 and earlier): totals, such as how many people installed an app, plus crash reports, tips and reviews.
+We don't have your people, notes or conversations. What we do have is the feedback people email us, and what Apple and Google show every developer (and Expo): totals, such as how many people installed an app, plus crash reports, tips and reviews.
 
 A feedback email comes from your own mail app, so we get your address and whatever you wrote. It includes your app version, phone model, system version, language, and the time. It also includes a short technical log unless you turn that off. The app leaves names and what you've written out of that log, and you can read it before you send it.
 
