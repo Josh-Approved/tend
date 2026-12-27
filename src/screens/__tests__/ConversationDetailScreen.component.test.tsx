@@ -140,6 +140,22 @@ describe('ConversationDetailScreen', () => {
     expect(screen.getByLabelText('How did it go?')).toBeTruthy();
   });
 
+  it.each([
+    ['how it went is written down', true],
+    ['nothing is written', false],
+  ])('leaving a conversation when %s', async (_when, wrote) => {
+    const id = useConversationsStore.getState().createConversation();
+    useConversationsStore.getState().markHad(id);
+    if (wrote) useConversationsStore.getState().setField(id, 'reflection', 'Better than I feared');
+    await renderDetail(id);
+
+    const calls = nav.addListener.mock.calls as unknown as [string, () => void][];
+    calls.filter(([event]) => event === 'beforeRemove').pop()![1]();
+
+    // What the person wrote is kept; only a blank one is dropped.
+    expect(conversation()?.reflection).toBe(wrote ? 'Better than I feared' : undefined);
+  });
+
   it('puts a had conversation back on the list to have', async () => {
     const user = userEvent.setup({ delay: 0 });
     const id = seedConversation();
