@@ -359,6 +359,7 @@ function isConversationEmpty(c: Conversation): boolean {
   if (c.story.trim()) return false;
   if (c.impact.trim()) return false;
   if (c.hope.trim()) return false;
+  if (c.reflection.trim()) return false;
   if (Object.values(c.flavorFields).some((v) => v.trim())) return false;
   return true;
 }
