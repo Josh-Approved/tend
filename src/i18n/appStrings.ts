@@ -335,6 +335,8 @@ export const APP_STRINGS = {
       'A manual about you — the things you’d want the people who love you to understand. Fill in what resonates; it’s yours to keep, and yours to share when you’re ready.',
     share: 'Share my manual',
     shareHeading: 'A bit about me',
+    couldntLoad: 'Your answers are still saved, but they couldn’t be opened just now.',
+    tryAgain: 'Try again',
     prompt: {
       communicate: { label: 'How I communicate', placeholder: 'Direct, or slow to open up? Better in writing or out loud?' },
       feedback: { label: 'How I like feedback', placeholder: 'Gently, or straight up? Do I need time to sit with it?' },

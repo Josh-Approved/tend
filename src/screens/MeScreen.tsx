@@ -4,9 +4,12 @@
  * (fill what resonates, over time); "Share my manual" composes the filled prompts
  * into readable text and hands it to the native share sheet — you choose who, and
  * the OS does the sending. Nothing leaves the device until you send it.
+ *
+ * When the saved answers couldn't be read, the page says so and offers another
+ * try in place of the prompts: blank boxes would look like the answers are gone.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Text, Pressable, TextInput, ScrollView, StyleSheet, Share } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Settings as SettingsIcon, Share2 } from 'lucide-react-native';
@@ -31,6 +34,13 @@ export default function MeScreen({ navigation }: TabScreenProps<'Me'>) {
   const s = makeStyles(c);
   const profile = useMeStore((st) => st.profile);
   const setField = useMeStore((st) => st.setField);
+  const loadFailed = useMeStore((st) => st.loadFailed);
+  const hydrate = useMeStore((st) => st.hydrate);
+
+  // Most failed reads work the second time, so opening the page is one more try.
+  useEffect(() => {
+    if (loadFailed) hydrate();
+  }, [loadFailed, hydrate]);
 
   const empty = meIsEmpty(profile);
 
@@ -39,20 +49,43 @@ export default function MeScreen({ navigation }: TabScreenProps<'Me'>) {
     Share.share({ message: text }).catch(() => {});
   };
 
+  const header = (
+    <View style={s.header}>
+      <Text style={s.title} accessibilityRole="header">{t('me.title')}</Text>
+      <Pressable
+        onPress={() => navigation.navigate('Settings')}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={t('settings.title')}
+        style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
+      >
+        <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
+      </Pressable>
+    </View>
+  );
+
+  if (loadFailed) {
+    return (
+      <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
+        {header}
+        <ScrollView contentContainerStyle={s.content}>
+          <Text style={s.intro}>{t('me.couldntLoad')}</Text>
+          <Pressable
+            onPress={hydrate}
+            accessibilityRole="button"
+            accessibilityLabel={t('me.tryAgain')}
+            style={({ pressed }) => [s.shareBtn, pressed && s.pressed]}
+          >
+            <Text style={s.shareText}>{t('me.tryAgain')}</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
-      <View style={s.header}>
-        <Text style={s.title} accessibilityRole="header">{t('me.title')}</Text>
-        <Pressable
-          onPress={() => navigation.navigate('Settings')}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('settings.title')}
-          style={({ pressed }) => [s.iconBtn, pressed && s.pressed]}
-        >
-          <SettingsIcon size={22} color={c.fg} strokeWidth={1.5} />
-        </Pressable>
-      </View>
+      {header}
 
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={s.intro}>{t('me.intro')}</Text>

@@ -329,6 +329,8 @@ const de = {
       'Eine Anleitung über dich – die Dinge, die die Menschen, die dich lieben, verstehen sollten. Füll aus, was sich stimmig anfühlt; es gehört dir, und du teilst es, wenn du bereit bist.',
     share: 'Meine Anleitung teilen',
     shareHeading: 'Ein bisschen über mich',
+    couldntLoad: 'Deine Antworten sind noch gespeichert, konnten aber gerade nicht geöffnet werden.',
+    tryAgain: 'Erneut versuchen',
     prompt: {
       communicate: { label: 'Wie ich kommuniziere', placeholder: 'Direkt, oder taue ich langsam auf? Besser schriftlich oder laut?' },
       feedback: { label: 'Wie ich Rückmeldung mag', placeholder: 'Behutsam oder geradeheraus? Brauche ich Zeit, um es sacken zu lassen?' },

@@ -329,6 +329,8 @@ const es = {
       'Un manual sobre ti: las cosas que querrías que entendieran las personas que te quieren. Rellena lo que te resuene; es tuyo para guardarlo, y tuyo para compartirlo cuando estés listo.',
     share: 'Compartir mi manual',
     shareHeading: 'Un poco sobre mí',
+    couldntLoad: 'Tus respuestas siguen guardadas, pero ahora mismo no se han podido abrir.',
+    tryAgain: 'Intentar de nuevo',
     prompt: {
       communicate: { label: 'Cómo me comunico', placeholder: '¿Directo, o me cuesta abrirme? ¿Mejor por escrito o en voz alta?' },
       feedback: { label: 'Cómo me gusta recibir comentarios', placeholder: '¿Con delicadeza, o sin rodeos? ¿Necesito tiempo para asimilarlos?' },

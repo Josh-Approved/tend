@@ -329,6 +329,8 @@ const it = {
       'Un manuale su di te — le cose che vorresti facessero capire chi ti vuole bene. Compila ciò che senti tuo; è tuo da tenere, e tuo da condividere quando te la senti.',
     share: 'Condividi il mio manuale',
     shareHeading: 'Qualcosa su di me',
+    couldntLoad: 'Le tue risposte sono ancora salvate, ma al momento non è stato possibile aprirle.',
+    tryAgain: 'Riprova',
     prompt: {
       communicate: { label: 'Come comunico', placeholder: 'Diretto, o lento ad aprirmi? Meglio per iscritto o a voce?' },
       feedback: { label: 'Come mi piace ricevere riscontri', placeholder: 'Con delicatezza, o senza giri? Mi serve tempo per assorbirli?' },

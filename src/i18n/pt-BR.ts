@@ -329,6 +329,8 @@ const ptBR = {
       'Um manual sobre você — as coisas que você gostaria que as pessoas que te amam entendessem. Preencha o que fizer sentido; é seu para guardar, e seu para compartilhar quando estiver pronto.',
     share: 'Compartilhar meu manual',
     shareHeading: 'Um pouco sobre mim',
+    couldntLoad: 'Suas respostas continuam salvas, mas não foi possível abri-las agora.',
+    tryAgain: 'Tentar de novo',
     prompt: {
       communicate: { label: 'Como eu me comunico', placeholder: 'Direto, ou demoro para me abrir? Melhor por escrito ou em voz alta?' },
       feedback: { label: 'Como eu gosto de receber feedback', placeholder: 'Com delicadeza, ou direto? Preciso de tempo para digerir?' },
