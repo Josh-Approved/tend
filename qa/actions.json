@@ -194,7 +194,7 @@
     {
       "id": "screens/HTCScreen#pressable-navigation.navigate",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/HTCScreen.tsx:77",
+      "where": "src/screens/HTCScreen.tsx:79",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/HTCScreen.component.test.tsx"
@@ -204,7 +204,7 @@
     {
       "id": "screens/HTCScreen#htc.whatisthis",
       "label": "htc.whatIsThis",
-      "where": "src/screens/HTCScreen.tsx:100",
+      "where": "src/screens/HTCScreen.tsx:101",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/HTCScreen.component.test.tsx"
@@ -214,7 +214,7 @@
     {
       "id": "screens/HTCScreen#settings.title",
       "label": "settings.title",
-      "where": "src/screens/HTCScreen.tsx:109",
+      "where": "src/screens/HTCScreen.tsx:110",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/HTCScreen.component.test.tsx"
@@ -224,7 +224,7 @@
     {
       "id": "screens/HTCScreen#htc.add",
       "label": "htc.add",
-      "where": "src/screens/HTCScreen.tsx:142",
+      "where": "src/screens/HTCScreen.tsx:158",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/HTCScreen.component.test.tsx"
@@ -234,7 +234,7 @@
     {
       "id": "screens/MeScreen#settings.title",
       "label": "settings.title",
-      "where": "src/screens/MeScreen.tsx:46",
+      "where": "src/screens/MeScreen.tsx:55",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/MeScreen.component.test.tsx"
@@ -244,7 +244,7 @@
     {
       "id": "screens/MeScreen#me.share",
       "label": "me.share",
-      "where": "src/screens/MeScreen.tsx:76",
+      "where": "src/screens/MeScreen.tsx:109",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/MeScreen.component.test.tsx"
@@ -254,7 +254,7 @@
     {
       "id": "screens/PeopleScreen#home.importcontacts",
       "label": "home.importContacts",
-      "where": "src/screens/PeopleScreen.tsx:104",
+      "where": "src/screens/PeopleScreen.tsx:133",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PeopleScreen.component.test.tsx"
@@ -264,7 +264,7 @@
     {
       "id": "screens/PeopleScreen#settings.title",
       "label": "settings.title",
-      "where": "src/screens/PeopleScreen.tsx:90",
+      "where": "src/screens/PeopleScreen.tsx:91",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PeopleScreen.component.test.tsx"
@@ -274,7 +274,7 @@
     {
       "id": "screens/PeopleScreen#home.add",
       "label": "home.add",
-      "where": "src/screens/PeopleScreen.tsx:189",
+      "where": "src/screens/PeopleScreen.tsx:224",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PeopleScreen.component.test.tsx"
@@ -324,7 +324,7 @@
     {
       "id": "screens/TodayScreen#settings.title",
       "label": "settings.title",
-      "where": "src/screens/TodayScreen.tsx:70",
+      "where": "src/screens/TodayScreen.tsx:71",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/TodayScreen.component.test.tsx"
@@ -534,7 +534,7 @@
     {
       "id": "screens/SettingsScreen#settings.birthdayreminders",
       "label": "settings.birthdayReminders",
-      "where": "src/screens/SettingsScreen.tsx:142",
+      "where": "src/screens/SettingsScreen.tsx:153",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/SettingsScreen.component.test.tsx"
@@ -554,7 +554,7 @@
     {
       "id": "screens/PeopleScreen#pressable-navigation.navigate",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/PeopleScreen.tsx:167",
+      "where": "src/screens/PeopleScreen.tsx:202",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PeopleScreen.component.test.tsx"
@@ -674,7 +674,7 @@
     {
       "id": "screens/TodayScreen#pressable-navigation.navigate",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TodayScreen.tsx:108",
+      "where": "src/screens/TodayScreen.tsx:130",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/TodayScreen.component.test.tsx"
@@ -684,7 +684,7 @@
     {
       "id": "screens/TodayScreen#today.reachedout",
       "label": "today.reachedOut",
-      "where": "src/screens/TodayScreen.tsx:119",
+      "where": "src/screens/TodayScreen.tsx:141",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/TodayScreen.component.test.tsx"
@@ -694,7 +694,7 @@
     {
       "id": "screens/TodayScreen#pressable-navigation.navigate-2",
       "label": "Pressable (dynamic label)",
-      "where": "src/screens/TodayScreen.tsx:148",
+      "where": "src/screens/TodayScreen.tsx:170",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/TodayScreen.component.test.tsx"
@@ -724,7 +724,7 @@
     {
       "id": "screens/PeopleScreen#home.searchclear",
       "label": "home.searchClear",
-      "where": "src/screens/PeopleScreen.tsx:138",
+      "where": "src/screens/PeopleScreen.tsx:118",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PeopleScreen.component.test.tsx"
@@ -764,7 +764,7 @@
     {
       "id": "components/CadenceSheet#pressable-toggleweekday",
       "label": "Pressable (dynamic label)",
-      "where": "src/components/CadenceSheet.tsx:156",
+      "where": "src/components/CadenceSheet.tsx:157",
       "proof": {
         "kind": "rntl",
         "ref": "src/screens/__tests__/PersonDetailScreen.component.test.tsx"
@@ -900,6 +900,16 @@
         "ref": "src/components/__tests__/Dialogs.component.test.tsx"
       },
       "note": "Pressable · onPress · confirm scrim (not an accessibility element) — a tap outside the card closes without confirming"
+    },
+    {
+      "id": "screens/MeScreen#me.tryagain",
+      "label": "me.tryAgain",
+      "where": "src/screens/MeScreen.tsx:73",
+      "proof": {
+        "kind": "rntl",
+        "ref": "src/screens/__tests__/MeScreen.component.test.tsx"
+      },
+      "note": "Pressable · onPress — while the saved answers can't be read, presses it and asserts they appear"
     }
   ]
 }

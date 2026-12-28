@@ -12,7 +12,7 @@
  */
 
 import React from 'react';
-import { render, screen, userEvent } from '@testing-library/react-native';
+import { act, render, screen, userEvent } from '@testing-library/react-native';
 import { Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -37,6 +37,7 @@ jest.mock('../../storage/kv', () => ({
 jest.mock('../../qa/qaMode', () => ({ QA_MODE: false }));
 jest.mock('../../qa/fixtures', () => ({ qaMeProfile: () => ({}) }));
 
+import { getAppSetting, setAppSetting } from '../../storage/kv';
 import { useMeStore } from '../../store/me';
 import MeScreen from '../MeScreen';
 
@@ -56,7 +57,7 @@ describe('MeScreen', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useMeStore.setState({ profile: {}, hydrated: true });
+    useMeStore.setState({ profile: {}, hydrated: true, loadFailed: false });
     share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
   });
 
@@ -93,5 +94,47 @@ describe('MeScreen', () => {
     await user.press(screen.getByRole('button', { name: 'Share my manual' }));
 
     expect(share).not.toHaveBeenCalled();
+  });
+
+  describe('when the saved answers could not be read at start', () => {
+    const saved = JSON.stringify({ fillsMeUp: 'Mornings', feedback: 'Kindly' });
+    const read = getAppSetting as jest.Mock;
+
+    beforeEach(async () => {
+      read.mockReset().mockRejectedValueOnce(new Error('database is locked'));
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      await act(() => useMeStore.getState().hydrate());
+    });
+    afterEach(() => {
+      read.mockReset().mockResolvedValue(null);
+      (console.warn as jest.Mock).mockRestore();
+    });
+
+    it('reads them again when the page opens, and a new answer keeps the others', async () => {
+      read.mockResolvedValue(saved);
+      await renderMe();
+
+      expect(await screen.findByDisplayValue('Mornings')).toBeTruthy();
+      await act(async () => useMeStore.getState().setField('feedback', 'Straight up'));
+
+      expect(JSON.parse((setAppSetting as jest.Mock).mock.calls.at(-1)[1])).toEqual({
+        fillsMeUp: 'Mornings',
+        feedback: 'Straight up',
+      });
+    });
+
+    it('says so while they stay unreadable, saves nothing over them, and tries again when asked', async () => {
+      read.mockRejectedValueOnce(new Error('database is locked')).mockResolvedValue(saved);
+      const user = userEvent.setup({ delay: 0 });
+      await renderMe();
+
+      expect(await screen.findByText(/still saved/)).toBeTruthy();
+      expect(screen.queryByDisplayValue('')).toBeNull();
+      await act(async () => useMeStore.getState().setField('feedback', 'Straight up'));
+      expect(setAppSetting).not.toHaveBeenCalled();
+
+      await user.press(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByDisplayValue('Kindly')).toBeTruthy();
+    });
   });
 });

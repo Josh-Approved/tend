@@ -329,6 +329,8 @@ const fr = {
       "Un mode d'emploi sur toi — ce que tu aimerais que les gens qui t'aiment comprennent. Remplis ce qui te parle ; c'est à toi de le garder, et à toi de le partager quand tu te sens prêt.",
     share: 'Partager mon mode d’emploi',
     shareHeading: 'Un peu sur moi',
+    couldntLoad: 'Tes réponses sont toujours enregistrées, mais impossible de les ouvrir pour le moment.',
+    tryAgain: 'Réessayer',
     prompt: {
       communicate: { label: 'Comment je communique', placeholder: "Direct, ou lent à m'ouvrir ? Mieux à l'écrit ou à l'oral ?" },
       feedback: { label: 'Comment j’aime recevoir un retour', placeholder: "En douceur, ou franchement ? Ai-je besoin de temps pour le digérer ?" },

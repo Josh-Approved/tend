@@ -18,7 +18,8 @@ export const ME_KEY = 'me.profile';
 interface MeState {
   profile: MeProfile;
   hydrated: boolean;
-  /** The database couldn't be read, so a blank page doesn't mean no answers. */
+  /** The database couldn't be read, so a blank page doesn't mean no answers.
+   *  Calling hydrate again tries once more. */
   loadFailed: boolean;
   hydrate: () => Promise<void>;
   setField: (key: string, value: string) => void;
@@ -67,6 +68,9 @@ export const useMeStore = create<MeState>()((set, get) => ({
   },
 
   setField: (key, value) => {
+    // Every answer is saved together, so one written before the rest have been
+    // read would replace them.
+    if (!get().hydrated || get().loadFailed) return;
     const profile = { ...get().profile, [key]: value };
     set({ profile });
     persist(profile);
